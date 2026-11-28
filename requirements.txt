@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+SQLAlchemy[asyncio]
+asyncpg
+redis
+google-genai>=2.25.0
+pytest
+pytest-asyncio
+httpx

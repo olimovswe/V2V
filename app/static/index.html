@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V2V — AI Video Dublyaj</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+    <h1 class="text-2xl sm:text-3xl font-bold text-indigo-400">V2V AI Dublyaj</h1>
+    <p class="text-slate-400 text-sm mt-1 mb-6">YouTube video havolasini tashlang — o'zbek tilida ovozlashtirib beradi</p>
+
+    <form id="dubForm" class="space-y-4">
+      <div>
+        <label class="block text-sm text-slate-300 mb-1">YouTube havolasi (maks. 15 daqiqa)</label>
+        <input id="sourceUrl" type="url" required placeholder="https://www.youtube.com/watch?v=..."
+          class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500" />
+      </div>
+
+      <div>
+        <label class="block text-sm text-slate-300 mb-1">Ovoz turi</label>
+        <select id="voicePersona" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+          <option value="narrator">Suhandon (Neytral)</option>
+          <option value="male">Erkak ovozi</option>
+          <option value="female">Ayol ovozi</option>
+          <option value="child">Bola ovozi</option>
+        </select>
+      </div>
+
+      <button id="submitBtn" type="submit"
+        class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 font-semibold text-white cursor-pointer">
+        O'zbek tiliga tarjima qilish
+      </button>
+    </form>
+
+    <div id="statusBox" class="hidden mt-6 p-4 rounded-xl bg-slate-950 border border-slate-800">
+      <div class="flex justify-between text-sm mb-2">
+        <span id="statusText" class="text-indigo-400">Jarayon boshlanmoqda...</span>
+        <span id="progressPct" class="font-mono">0%</span>
+      </div>
+      <div class="w-full bg-slate-800 rounded-full h-2.5">
+        <div id="progressBar" class="bg-indigo-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div id="errorBox" class="hidden mt-4 p-4 rounded-xl bg-red-950/60 border border-red-800 text-red-300 text-sm"></div>
+
+    <div id="resultBox" class="hidden mt-6 space-y-3">
+      <div class="flex justify-between items-center">
+        <span class="text-emerald-400 text-sm font-medium">Tayyor!</span>
+        <a id="downloadLink" href="#" download class="text-xs text-indigo-400 underline">Videoni yuklab olish</a>
+      </div>
+      <video id="videoPlayer" controls class="w-full rounded-xl bg-black"></video>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("dubForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusBox = document.getElementById("statusBox");
+    const statusText = document.getElementById("statusText");
+    const progressPct = document.getElementById("progressPct");
+    const progressBar = document.getElementById("progressBar");
+    const errorBox = document.getElementById("errorBox");
+    const resultBox = document.getElementById("resultBox");
+    const videoPlayer = document.getElementById("videoPlayer");
+    const downloadLink = document.getElementById("downloadLink");
+
+    let activeEventSource = null;
+    let activePollTimer = null;
+
+    function stopTracking() {
+      if (activeEventSource) {
+        activeEventSource.close();
+        activeEventSource = null;
+      }
+      if (activePollTimer) {
+        clearInterval(activePollTimer);
+        activePollTimer = null;
+      }
+    }
+
+    function updateUI(job) {
+      const pct = job.progress_pct || 0;
+      progressPct.textContent = pct + "%";
+      progressBar.style.width = pct + "%";
+      statusText.textContent = job.status === "processing"
+        ? "Video yuklanmoqda va Gemini o'zbek tiliga o'girmoqda..."
+        : job.status;
+
+      if (job.status === "ready" && job.output_video_url) {
+        stopTracking();
+        submitBtn.disabled = false;
+        resultBox.classList.remove("hidden");
+        if (videoPlayer.getAttribute("src") !== job.output_video_url) {
+          videoPlayer.src = job.output_video_url;
+        }
+        downloadLink.href = job.output_video_url;
+      } else if (job.status === "failed") {
+        stopTracking();
+        submitBtn.disabled = false;
+        errorBox.textContent = "Xato: " + (job.error_message || "Noma'lum xatolik");
+        errorBox.classList.remove("hidden");
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      stopTracking();
+      errorBox.classList.add("hidden");
+      resultBox.classList.add("hidden");
+      statusBox.classList.remove("hidden");
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch("/api/v1/dub/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source_url: document.getElementById("sourceUrl").value.trim(),
+            target_lang: "uz",
+            voice_persona: document.getElementById("voicePersona").value,
+            resolution: "1080p"
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(JSON.stringify(data.detail || data));
+
+        const es = new EventSource(`/api/v1/dub/jobs/${data.id}/stream`);
+        activeEventSource = es;
+        es.onmessage = (ev) => {
+          const job = JSON.parse(ev.data);
+          updateUI(job);
+        };
+        es.onerror = () => {
+          es.close();
+          if (activeEventSource === es) activeEventSource = null;
+        };
+
+        // SSE uzilib qolsa ham progress qotib qolmasligi uchun har 2.5s zaxira polling
+        activePollTimer = setInterval(async () => {
+          try {
+            const pollRes = await fetch(`/api/v1/dub/jobs/${data.id}`, { cache: "no-store" });
+            if (!pollRes.ok) return;
+            const job = await pollRes.json();
+            updateUI(job);
+          } catch (_) {
+            // Tarmoqda vaqtinchalik uzilish bo'lsa keyingi intervalda qayta urinadi
+          }
+        }, 2500);
+      } catch (err) {
+        stopTracking();
+        submitBtn.disabled = false;
+        errorBox.textContent = err.message;
+        errorBox.classList.remove("hidden");
+      }
+    });
+  </script>
+</body>
+</html>
