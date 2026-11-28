@@ -200,7 +200,6 @@ async def test_429_uses_configured_text_and_tts_fallbacks(
     assert called_models == [
         "gemini-3.5-flash-lite",
         "gemini-3.6-flash",
-        "gemini-3.5-flash-lite",
         "gemini-3.8-flash-lite-tts",
         "gemini-3.8-flash-tts",
     ]
