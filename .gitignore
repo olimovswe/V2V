@@ -10,3 +10,5 @@ temp_media/
 *.mp3
 .vscode/
 .idea/
+v2v.db
+test-v2v.db

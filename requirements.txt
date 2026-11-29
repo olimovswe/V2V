@@ -3,8 +3,13 @@ uvicorn[standard]
 pydantic-settings
 SQLAlchemy[asyncio]
 asyncpg
+aiosqlite
+alembic
 redis
 google-genai>=2.25.0
+PyJWT[crypto]>=2.10.1
+pwdlib[argon2]>=0.2.1
+yt-dlp>=2025.1.15
 pytest
 pytest-asyncio
 httpx

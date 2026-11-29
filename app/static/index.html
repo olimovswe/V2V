@@ -3,158 +3,2749 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>V2V — AI Video Dublyaj</title>
+  <meta name="color-scheme" content="light dark" />
+  <title>V2V — O'zbekcha video dublyaj</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --v2v-ink: #111318;
+      --v2v-muted: #68707d;
+      --v2v-line: #e6e8ed;
+      --v2v-soft: #f5f6f8;
+      --v2v-red: #ed1c24;
+    }
+
+    body {
+      background: #fff;
+      color: var(--v2v-ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body.dark-app {
+      background: #020617;
+      color: #f1f5f9;
+      color-scheme: dark;
+    }
+
+    body.auth-app {
+      background: #f5f6f8;
+      color: var(--v2v-ink);
+      color-scheme: light;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      border-bottom: 1px solid var(--v2v-line);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+    }
+
+    .dark-app .site-header {
+      border-color: #1e293b;
+      background: rgba(15, 23, 42, 0.96);
+    }
+
+    .site-nav {
+      min-height: 76px;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--v2v-ink);
+      font-size: 24px;
+      font-weight: 750;
+      letter-spacing: -0.055em;
+      white-space: nowrap;
+    }
+
+    .dark-app .brand-mark {
+      color: #f8fafc;
+    }
+
+    .brand-mark span {
+      color: var(--v2v-red);
+    }
+
+    .site-links,
+    .site-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #596170;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+
+    .dark-app .site-links,
+    .dark-app .site-actions {
+      color: #cbd5e1;
+    }
+
+    .site-links a,
+    .site-links button {
+      color: inherit;
+      text-decoration: none;
+      transition: color 120ms ease;
+    }
+
+    .site-links a:hover,
+    .site-links button:hover {
+      color: var(--v2v-red);
+    }
+
+    .site-cta {
+      border: 0;
+      border-radius: 10px;
+      background: #111318;
+      color: #fff;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 600;
+      transition: background 120ms ease, transform 120ms ease;
+    }
+
+    .site-cta:hover {
+      background: #30343b;
+      transform: translateY(-1px);
+    }
+
+    .site-login {
+      border: 1px solid var(--v2v-line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--v2v-ink);
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .site-login:hover {
+      background: var(--v2v-soft);
+    }
+
+    .dark-app .site-cta {
+      background: #ed1c24;
+    }
+
+    .free-pill {
+      border: 1px solid #f4c9cb;
+      border-radius: 999px;
+      background: #fff7f7;
+      color: #b51a20;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    #authView {
+      width: min(100% - 32px, 430px);
+      margin: 40px auto;
+      border: 1px solid var(--v2v-line);
+      border-radius: 16px;
+      background: #fff;
+      padding: 28px;
+      box-shadow: 0 12px 40px rgba(17, 19, 24, 0.06);
+    }
+
+    .auth-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--v2v-ink);
+      font-size: 19px;
+      font-weight: 750;
+      text-decoration: none;
+    }
+
+    .auth-brand span {
+      color: var(--v2v-red);
+    }
+
+    .auth-heading {
+      margin-top: 24px;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+    }
+
+    .auth-description,
+    #telegramAuthHint {
+      color: var(--v2v-muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    #telegramAuthButton {
+      display: flex;
+      width: 100%;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 1px solid var(--v2v-line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--v2v-ink);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    #telegramAuthButton:not(:disabled):hover {
+      background: #f8fafc;
+    }
+
+    #telegramAuthButton:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--v2v-muted);
+      font-size: 12px;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+      height: 1px;
+      flex: 1;
+      background: var(--v2v-line);
+      content: "";
+    }
+
+    .auth-tab {
+      border-radius: 9px;
+      padding: 10px 12px;
+      color: var(--v2v-muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .auth-tab[aria-selected="true"] {
+      background: #111318;
+      color: #fff;
+    }
+
+    .auth-input {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      border: 1px solid #dfe2e8;
+      border-radius: 9px;
+      background: #fff;
+      padding: 11px 12px;
+      color: var(--v2v-ink);
+      outline: none;
+    }
+
+    .auth-input:focus {
+      border-color: #9aa1ab;
+      box-shadow: 0 0 0 3px rgba(17, 19, 24, 0.08);
+    }
+
+    .auth-submit {
+      width: 100%;
+      border: 0;
+      border-radius: 9px;
+      background: #111318;
+      padding: 12px 16px;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .auth-submit:hover {
+      background: #30343b;
+    }
+
+    .auth-submit:disabled {
+      cursor: wait;
+      opacity: 0.6;
+    }
+
+    #authStatus:not(:empty) {
+      color: #b51a20;
+    }
+
+    .landing-hero {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 54px 16px 0;
+      text-align: center;
+    }
+
+    .landing-hero h1 {
+      margin: 0;
+      color: var(--v2v-ink);
+      font-size: clamp(48px, 5vw, 64px);
+      font-weight: 760;
+      letter-spacing: -0.055em;
+      line-height: 1.03;
+    }
+
+    .landing-hero h1 span {
+      display: block;
+      color: var(--v2v-red);
+    }
+
+    .landing-hero p {
+      max-width: 760px;
+      margin: 22px auto 0;
+      color: var(--v2v-muted);
+      font-size: 18px;
+      line-height: 1.55;
+    }
+
+    .landing-card {
+      width: min(100% - 32px, 1000px);
+      margin: 48px auto 0;
+      border: 1px solid var(--v2v-line);
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 8px 26px rgba(17, 19, 24, 0.055);
+      padding: 26px;
+    }
+
+    .product-tabs,
+    .voice-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      border-radius: 12px;
+      background: var(--v2v-soft);
+      padding: 3px;
+    }
+
+    .product-tab,
+    .voice-tab {
+      min-height: 48px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: #68707d;
+      font-size: 15px;
+      font-weight: 550;
+    }
+
+    .product-tab[aria-pressed="true"],
+    .voice-tab[aria-pressed="true"] {
+      border-color: #e7e8eb;
+      background: #fff;
+      color: var(--v2v-ink);
+      box-shadow: 0 1px 3px rgba(17, 19, 24, 0.08);
+    }
+
+    .product-tab:disabled {
+      cursor: not-allowed;
+      opacity: 0.58;
+    }
+
+    .soon-label {
+      margin-left: 3px;
+      color: #9298a2;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .source-tabs {
+      display: flex;
+      gap: 22px;
+      margin-top: 22px;
+      border-bottom: 1px solid #eceef1;
+    }
+
+    .source-tab {
+      min-height: 44px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: #717885;
+      font-size: 14px;
+      font-weight: 550;
+    }
+
+    .source-tab[aria-selected="true"] {
+      border-bottom-color: #17191e;
+      color: #17191e;
+    }
+
+    .source-panel {
+      padding-top: 18px;
+    }
+
+    .source-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+    }
+
+    .source-field {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid #e4e6ea;
+      border-radius: 9px;
+      background: #fff;
+      padding: 0 14px;
+    }
+
+    .source-field input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--v2v-ink);
+      font-size: 15px;
+    }
+
+    .source-field input::placeholder {
+      color: #969ca6;
+    }
+
+    .paste-button,
+    .source-submit {
+      min-height: 50px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .paste-button {
+      border: 0;
+      background: transparent;
+      color: #626a76;
+      padding: 0 8px;
+    }
+
+    .source-submit {
+      border: 1px solid #e5e7eb;
+      background: #f4f5f7;
+      color: #737985;
+      padding: 0 18px;
+    }
+
+    .source-submit:hover {
+      border-color: #d3d6dc;
+      background: #eceef1;
+      color: #22252b;
+    }
+
+    .upload-field {
+      display: block;
+      width: 100%;
+      border: 1px dashed #d2d6dc;
+      border-radius: 9px;
+      background: #fafbfc;
+      padding: 17px;
+      color: #626a76;
+      font-size: 14px;
+    }
+
+    .landing-hint,
+    .landing-status {
+      margin: 8px 0 0;
+      color: #7b828e;
+      font-size: 13px;
+      line-height: 1.4;
+      text-align: left;
+    }
+
+    .landing-error {
+      margin-top: 9px;
+      border-radius: 8px;
+      background: #fff1f1;
+      color: #b51a20;
+      padding: 9px 10px;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    .voice-block h2 {
+      margin: 0;
+      color: #20232a;
+      font-size: 17px;
+      font-weight: 650;
+    }
+
+    .voice-block {
+      margin-top: 28px;
+      text-align: left;
+    }
+
+    .voice-tabs {
+      margin-top: 12px;
+    }
+
+    .landing-options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 20px;
+      color: #747b86;
+      font-size: 14px;
+    }
+
+    .landing-options select {
+      border: 1px solid #e4e6ea;
+      border-radius: 7px;
+      background: #fff;
+      color: #4b515c;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .full-bleed {
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+    }
+
+    .stats-strip {
+      margin-top: 56px;
+      border-top: 1px solid var(--v2v-line);
+      border-bottom: 1px solid var(--v2v-line);
+      background: #f5f6f8;
+    }
+
+    .stats-grid,
+    .marketing-shell {
+      width: min(100% - 40px, 1000px);
+      margin: 0 auto;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      padding: 28px 0;
+    }
+
+    .stat-item strong {
+      display: block;
+      color: var(--v2v-ink);
+      font-size: 28px;
+      font-weight: 720;
+      letter-spacing: -0.04em;
+    }
+
+    .stat-item span {
+      display: block;
+      margin-top: 4px;
+      color: var(--v2v-muted);
+      font-size: 13px;
+    }
+
+    .marketing-section {
+      padding: 64px 0;
+    }
+
+    .marketing-heading {
+      max-width: 700px;
+      margin: 0 0 24px;
+    }
+
+    .marketing-heading h2,
+    .steps-section h2,
+    .about-section h2,
+    .faq-section h2 {
+      margin: 0;
+      color: var(--v2v-ink);
+      font-size: clamp(26px, 3vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 1.15;
+    }
+
+    .marketing-heading p,
+    .about-copy {
+      margin: 10px 0 0;
+      color: var(--v2v-muted);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feature-card {
+      min-height: 230px;
+      border: 1px solid var(--v2v-line);
+      border-radius: 16px;
+      background: #fff;
+      padding: 22px;
+    }
+
+    .feature-card.primary {
+      border-color: #ed1c24;
+      box-shadow: 0 8px 24px rgba(237, 28, 36, 0.06);
+    }
+
+    .feature-icon {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 10px;
+      background: #fff1f1;
+      color: var(--v2v-red);
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .feature-card h3 {
+      margin: 16px 0 7px;
+      color: var(--v2v-ink);
+      font-size: 18px;
+      font-weight: 650;
+    }
+
+    .feature-card p {
+      margin: 0;
+      color: var(--v2v-muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .feature-card ul {
+      display: grid;
+      gap: 8px;
+      margin: 16px 0 0;
+      padding: 0;
+      color: #363b44;
+      font-size: 13px;
+      list-style: none;
+    }
+
+    .feature-card li::before {
+      margin-right: 8px;
+      color: var(--v2v-red);
+      content: "✓";
+      font-weight: 700;
+    }
+
+    .steps-section {
+      background: #f5f6f8;
+      padding: 64px 0 72px;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin-top: 28px;
+    }
+
+    .step-number {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid var(--v2v-line);
+      border-radius: 50%;
+      background: #fff;
+      color: var(--v2v-ink);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .step-card h3 {
+      margin: 13px 0 7px;
+      color: var(--v2v-ink);
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    .step-card p {
+      margin: 0;
+      color: var(--v2v-muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .v2v-callout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-top: 64px;
+      border-radius: 18px;
+      background: #111318;
+      color: #fff;
+      padding: 32px;
+    }
+
+    .v2v-callout h2 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 680;
+    }
+
+    .v2v-callout p {
+      max-width: 620px;
+      margin: 8px 0 0;
+      color: #c6c9d0;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .callout-link {
+      flex: 0 0 auto;
+      border-radius: 9px;
+      background: #fff;
+      color: #111318;
+      padding: 12px 17px;
+      font-size: 13px;
+      font-weight: 650;
+      text-decoration: none;
+    }
+
+    .about-faq-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 48px;
+    }
+
+    .faq-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .faq-item {
+      border: 1px solid var(--v2v-line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 15px 17px;
+    }
+
+    .faq-item summary {
+      color: var(--v2v-ink);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 620;
+    }
+
+    .faq-item p {
+      margin: 10px 0 0;
+      color: var(--v2v-muted);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--v2v-line);
+      background: #f5f6f8;
+      padding: 38px 0 28px;
+    }
+
+    #features,
+    #process,
+    #faq,
+    #siteHeader {
+      scroll-margin-top: 90px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 32px;
+    }
+
+    .footer-brand p,
+    .footer-column a,
+    .footer-bottom {
+      color: var(--v2v-muted);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .footer-brand p {
+      max-width: 300px;
+      margin: 12px 0;
+    }
+
+    .footer-column h2 {
+      margin: 0 0 12px;
+      color: var(--v2v-ink);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .footer-column a {
+      display: block;
+      margin: 7px 0;
+      text-decoration: none;
+    }
+
+    .footer-column a:hover {
+      color: var(--v2v-red);
+    }
+
+    .footer-bottom {
+      margin-top: 28px;
+      border-top: 1px solid var(--v2v-line);
+      padding-top: 18px;
+    }
+
+    .workspace-form-shell {
+      width: min(100%, 1080px);
+      margin: 0 auto;
+    }
+
+    .video-player-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border: 1px solid var(--v2v-line);
+      border-radius: 12px;
+      background: #f3f4f6;
+    }
+
+    .video-player-shell video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #f3f4f6;
+    }
+
+    .video-player-shell:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-width: none;
+      aspect-ratio: auto;
+      border: 0;
+      border-radius: 0;
+      background: #fff;
+    }
+
+    .video-player-shell:fullscreen video {
+      width: 100%;
+      height: 100%;
+      background: #fff;
+    }
+
+    .player-fullscreen-button {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 1;
+      border: 1px solid rgba(17, 19, 24, 0.12);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #111318;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .jobs-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .jobs-heading h2 {
+      margin: 0;
+      color: var(--v2v-ink);
+      font-size: clamp(25px, 3vw, 32px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+    }
+
+    .jobs-heading p {
+      margin: 7px 0 0;
+      color: var(--v2v-muted);
+      font-size: 14px;
+    }
+
+    .refresh-button {
+      flex: 0 0 auto;
+      border: 1px solid var(--v2v-line);
+      border-radius: 9px;
+      background: #fff;
+      color: #333842;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .jobs-state,
+    .jobs-error {
+      border-radius: 12px;
+      background: #f5f6f8;
+      color: var(--v2v-muted);
+      padding: 18px;
+      font-size: 14px;
+    }
+
+    .jobs-error {
+      border: 1px solid #f3c3c5;
+      background: #fff1f1;
+      color: #a5161c;
+    }
+
+    .jobs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .job-card {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--v2v-line);
+      border-radius: 14px;
+      background: #fff;
+      padding: 12px;
+    }
+
+    .job-card-art {
+      display: flex;
+      min-height: 120px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #1d2430, #3b4658 58%, #805455);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .job-card-art span {
+      color: #ff6268;
+      font-size: 18px;
+    }
+
+    .job-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .job-status {
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .job-status-queued,
+    .job-status-processing {
+      background: #fff5df;
+      color: #8a5a00;
+    }
+
+    .job-status-ready {
+      background: #e8f7ef;
+      color: #187044;
+    }
+
+    .job-status-failed {
+      background: #fff0f0;
+      color: #a5161c;
+    }
+
+    .job-duration,
+    .job-id {
+      color: var(--v2v-muted);
+      font-size: 11px;
+    }
+
+    .job-progress-track {
+      height: 6px;
+      overflow: hidden;
+      margin-top: 12px;
+      border-radius: 999px;
+      background: #eceef1;
+    }
+
+    .job-progress-bar {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--v2v-red);
+    }
+
+    .job-card-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: #b51a20;
+      font-size: 13px;
+      font-weight: 620;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .job-card-error {
+      margin: 10px 0 0;
+      color: #a5161c;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    #workspaceView {
+      color: var(--v2v-ink);
+    }
+
+    #workspaceView .bg-slate-900 {
+      background-color: #fff;
+    }
+
+    #workspaceView .bg-slate-950 {
+      background-color: #f5f6f8;
+    }
+
+    #workspaceView .bg-slate-800 {
+      background-color: #e6e8ed;
+    }
+
+    #workspaceView .border-slate-800,
+    #workspaceView .border-slate-700 {
+      border-color: #e6e8ed;
+    }
+
+    #workspaceView .text-white,
+    #workspaceView .text-slate-100 {
+      color: #111318;
+    }
+
+    #workspaceView .text-slate-300,
+    #workspaceView .text-slate-400 {
+      color: #68707d;
+    }
+
+    #workspaceView .text-indigo-300,
+    #workspaceView .text-indigo-200 {
+      color: #b51a20;
+    }
+
+    #workspaceView .text-emerald-300 {
+      color: #047857;
+    }
+
+    #workspaceView [class*="bg-red-950"] {
+      background-color: #fff1f1;
+    }
+
+    #workspaceView [class*="border-red-800"] {
+      border-color: #f3c3c5;
+    }
+
+    #workspaceView .text-red-200,
+    #workspaceView .text-red-300 {
+      color: #b51a20;
+    }
+
+    #workspaceView .bg-indigo-600,
+    #workspaceView .bg-indigo-500 {
+      background-color: var(--v2v-red);
+      color: #fff;
+    }
+
+    #workspaceView .hover\:bg-indigo-500:hover {
+      background-color: #cf171e;
+    }
+
+    #workspaceView .hover\:bg-slate-800:hover {
+      background-color: #f0f1f3;
+    }
+
+    #accountBar {
+      color: var(--v2v-muted);
+    }
+
+    #accountBar .border-slate-700 {
+      border-color: var(--v2v-line);
+    }
+
+    #accountBar .text-slate-300 {
+      color: var(--v2v-muted);
+    }
+
+    #accountBar .hover\:bg-slate-800:hover {
+      background-color: #f0f1f3;
+    }
+
+    :is(.site-cta, .site-login, .product-tab, .voice-tab, .source-tab, .paste-button, .source-submit, #telegramAuthButton, .auth-tab, .auth-submit, a, input, select):focus-visible {
+      outline: 3px solid rgba(237, 28, 36, 0.25);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 680px) {
+      .site-nav {
+        min-height: 64px;
+        padding: 0 14px;
+      }
+
+      .site-links {
+        display: none;
+      }
+
+      #accountEmail {
+        display: none;
+      }
+
+      #accountBar {
+        gap: 6px;
+      }
+
+      #accountBar #quotaLabel,
+      #accountBar #logoutButton,
+      #accountBar #myVideosButton {
+        padding: 7px 9px;
+        font-size: 11px;
+      }
+
+      #authView {
+        margin-top: 24px;
+        padding: 22px;
+      }
+
+      .free-pill {
+        display: none;
+      }
+
+      .landing-hero {
+        padding-top: 36px;
+      }
+
+      .landing-hero h1 {
+        font-size: clamp(38px, 9vw, 48px);
+      }
+
+      .landing-hero p {
+        margin-top: 16px;
+        font-size: 15px;
+      }
+
+      .landing-card {
+        width: min(100% - 28px, 560px);
+        margin-top: 28px;
+        padding: 18px;
+      }
+
+      .product-tab,
+      .voice-tab {
+        font-size: 12px;
+      }
+
+      .source-tab {
+        font-size: 12px;
+      }
+
+      .stats-grid {
+        gap: 12px;
+        padding: 22px 0;
+      }
+
+      .stat-item strong {
+        font-size: 21px;
+      }
+
+      .stat-item span {
+        font-size: 11px;
+      }
+
+      .marketing-section,
+      .steps-section {
+        padding-top: 48px;
+        padding-bottom: 48px;
+      }
+
+      .feature-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .feature-card {
+        min-height: 0;
+      }
+
+      .steps-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px 16px;
+      }
+
+      .v2v-callout {
+        align-items: flex-start;
+        flex-direction: column;
+        margin-top: 42px;
+        padding: 24px;
+      }
+
+      .about-faq-grid {
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+
+      .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+      }
+
+      .footer-brand {
+        grid-column: 1 / -1;
+      }
+
+      .jobs-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 420px) {
+      .brand-mark {
+        font-size: 17px;
+      }
+
+      .site-cta {
+        padding: 9px 11px;
+        font-size: 11px;
+      }
+
+      .landing-card {
+        width: min(100% - 20px, 508px);
+        margin-top: 26px;
+        padding: 12px;
+      }
+
+      .stats-grid {
+        width: min(100% - 24px, 1000px);
+        gap: 8px;
+      }
+
+      .stat-item strong {
+        font-size: 17px;
+      }
+
+      .stat-item span {
+        font-size: 10px;
+      }
+
+      .steps-grid,
+      .footer-grid,
+      .jobs-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .footer-brand {
+        grid-column: auto;
+      }
+
+      .jobs-heading {
+        align-items: flex-start;
+      }
+
+      .feature-card,
+      .faq-item {
+        padding: 17px;
+      }
+    }
+
+    .admin-console {
+      overflow: hidden;
+      border: 1px solid #e3e7ed;
+      border-radius: 20px;
+      background: #f7f8fa;
+      color: #20242c;
+      box-shadow: 0 16px 48px rgba(27, 38, 55, .06);
+    }
+
+    .admin-console-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid #e3e7ed;
+      background: #fff;
+      padding: 18px 22px;
+    }
+
+    .admin-console-layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      min-height: 610px;
+    }
+
+    .admin-sidebar {
+      border-right: 1px solid #e3e7ed;
+      background: #f1f3f6;
+      padding: 16px 12px;
+    }
+
+    .admin-sidebar-label {
+      margin: 11px 9px 7px;
+      color: #8a93a1;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .admin-tab {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      color: #596372;
+      padding: 9px 10px;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 550;
+    }
+
+    .admin-tab:hover,
+    .admin-tab[aria-selected="true"] {
+      border-color: #c9d4ff;
+      background: #e6ecff;
+      color: #2448c6;
+    }
+
+    .admin-main {
+      min-width: 0;
+      padding: 22px;
+    }
+
+    .admin-metric-card,
+    .admin-card {
+      border: 1px solid #e4e8ee;
+      border-radius: 13px;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(31, 41, 55, .025);
+    }
+
+    .admin-metric-card {
+      min-height: 106px;
+      padding: 15px;
+    }
+
+    .admin-card {
+      padding: 18px;
+    }
+
+    .admin-table-wrap {
+      overflow-x: auto;
+      border: 1px solid #e3e7ed;
+      border-radius: 11px;
+      background: #fff;
+    }
+
+    .admin-table {
+      width: 100%;
+      min-width: 700px;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 12px;
+    }
+
+    .admin-table th {
+      background: #f2f4f7;
+      color: #657080;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .admin-table th,
+    .admin-table td {
+      border-bottom: 1px solid #edf0f3;
+      padding: 11px 12px;
+      vertical-align: middle;
+    }
+
+    .admin-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .admin-input {
+      min-height: 38px;
+      border: 1px solid #dfe4eb;
+      border-radius: 8px;
+      background: #fff;
+      color: #20242c;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .admin-button {
+      min-height: 36px;
+      border: 1px solid #dfe4eb;
+      border-radius: 8px;
+      background: #fff;
+      color: #374151;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .admin-button-primary {
+      border-color: #315cf4;
+      background: #315cf4;
+      color: #fff;
+    }
+
+    .admin-button-danger {
+      border-color: #fecaca;
+      background: #fff5f5;
+      color: #bd2828;
+    }
+
+    .admin-chart-bars {
+      display: grid;
+      min-height: 190px;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      align-items: end;
+      gap: 10px;
+      border-bottom: 1px solid #e8ebf0;
+      padding: 12px 4px 0;
+    }
+
+    .admin-chart-bars.admin-chart-month {
+      grid-template-columns: repeat(30, minmax(24px, 1fr));
+      overflow-x: auto;
+    }
+
+    .admin-chart-column {
+      display: flex;
+      height: 100%;
+      flex-direction: column;
+      align-items: center;
+      justify-content: end;
+      gap: 7px;
+      color: #788190;
+      font-size: 10px;
+    }
+
+    .admin-chart-bar {
+      width: min(100%, 34px);
+      min-height: 3px;
+      border-radius: 6px 6px 0 0;
+      background: #4168f5;
+    }
+
+    .admin-dialog {
+      width: min(650px, calc(100vw - 28px));
+      max-height: min(88vh, 850px);
+      overflow: auto;
+      border: 1px solid #e0e5ec;
+      border-radius: 16px;
+      background: #fff;
+      color: #20242c;
+      padding: 0;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, .24);
+    }
+
+    .admin-dialog::backdrop {
+      background: rgba(15, 23, 42, .52);
+      backdrop-filter: blur(2px);
+    }
+
+    @media (max-width: 760px) {
+      .admin-console-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .admin-sidebar {
+        display: flex;
+        overflow-x: auto;
+        gap: 6px;
+        border-right: 0;
+        border-bottom: 1px solid #e3e7ed;
+        padding: 10px;
+      }
+
+      .admin-sidebar-label {
+        display: none;
+      }
+
+      .admin-tab {
+        width: auto;
+        flex: 0 0 auto;
+        white-space: nowrap;
+      }
+
+      .admin-main {
+        padding: 15px;
+      }
+
+      .admin-console-header {
+        padding: 14px;
+      }
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
-    <h1 class="text-2xl sm:text-3xl font-bold text-indigo-400">V2V AI Dublyaj</h1>
-    <p class="text-slate-400 text-sm mt-1 mb-6">YouTube video havolasini tashlang — o'zbek tilida ovozlashtirib beradi</p>
-
-    <form id="dubForm" class="space-y-4">
-      <div>
-        <label class="block text-sm text-slate-300 mb-1">YouTube havolasi (maks. 15 daqiqa)</label>
-        <input id="sourceUrl" type="url" required placeholder="https://www.youtube.com/watch?v=..."
-          class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500" />
+<body class="min-h-screen">
+  <header id="siteHeader" class="site-header">
+    <div class="site-nav flex items-center justify-between gap-4">
+      <a href="/" class="brand-mark" aria-label="V2V bosh sahifa">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 10.5v7M9 7.5v13M13 11v6M17 5v18M21 9v10M25 11.5v5" stroke="#ed1c24" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <span>V2V</span>
+      </a>
+      <nav id="publicNav" class="site-links" aria-label="Asosiy navigatsiya">
+        <a href="#features">Imkoniyatlar</a>
+        <a href="#process">Jarayon</a>
+        <a id="jobsNavLink" class="hidden" href="#jobsSection">Videolarim</a>
+        <a href="#faq">Savollar</a>
+      </nav>
+      <div id="publicActions" class="site-actions">
+        <span class="free-pill">10 daqiqa bepul</span>
+        <button id="loginNavButton" class="site-login" type="button">Kirish</button>
+        <button id="registerNavButton" class="site-cta" type="button">Bepul boshlash</button>
       </div>
-
-      <div>
-        <label class="block text-sm text-slate-300 mb-1">Ovoz turi</label>
-        <select id="voicePersona" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
-          <option value="narrator">Suhandon (Neytral)</option>
-          <option value="male">Erkak ovozi</option>
-          <option value="female">Ayol ovozi</option>
-          <option value="child">Bola ovozi</option>
-        </select>
-      </div>
-
-      <button id="submitBtn" type="submit"
-        class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 font-semibold text-white cursor-pointer">
-        O'zbek tiliga tarjima qilish
-      </button>
-    </form>
-
-    <div id="statusBox" class="hidden mt-6 p-4 rounded-xl bg-slate-950 border border-slate-800">
-      <div class="flex justify-between text-sm mb-2">
-        <span id="statusText" class="text-indigo-400">Jarayon boshlanmoqda...</span>
-        <span id="progressPct" class="font-mono">0%</span>
-      </div>
-      <div class="w-full bg-slate-800 rounded-full h-2.5">
-        <div id="progressBar" class="bg-indigo-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+      <div id="accountBar" class="hidden items-center gap-3 text-sm">
+        <span id="accountEmail" class="max-w-48 truncate text-slate-300"></span>
+        <span id="quotaLabel" class="rounded-full border border-slate-700 px-3 py-1 text-slate-300"></span>
+        <a id="myVideosButton" href="#jobsSection" class="site-cta">Mening videolarim</a>
+        <button id="logoutButton" type="button" class="rounded-lg border border-slate-700 px-3 py-2 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">Chiqish</button>
       </div>
     </div>
+  </header>
 
-    <div id="errorBox" class="hidden mt-4 p-4 rounded-xl bg-red-950/60 border border-red-800 text-red-300 text-sm"></div>
-
-    <div id="resultBox" class="hidden mt-6 space-y-3">
-      <div class="flex justify-between items-center">
-        <span class="text-emerald-400 text-sm font-medium">Tayyor!</span>
-        <a id="downloadLink" href="#" download class="text-xs text-indigo-400 underline">Videoni yuklab olish</a>
+  <main class="mx-auto max-w-6xl px-4 py-8 sm:py-12">
+    <div id="globalMessage" class="mb-5 hidden rounded-xl border border-red-800 bg-red-950/60 p-4 text-sm text-red-200" role="alert"></div>
+    <section id="landingView" aria-labelledby="landingTitle">
+      <div class="landing-hero">
+        <h1 id="landingTitle">Videolaringni <span>o'zbekcha tingla</span></h1>
+        <p>YouTube havolasini yoki videongizni yuboring — o'zbekcha ovoz bilan qaytadi. Har yangi akkauntga 10 daqiqa bepul.</p>
       </div>
-      <video id="videoPlayer" controls class="w-full rounded-xl bg-black"></video>
-    </div>
-  </div>
+
+      <form id="landingForm" class="landing-card">
+        <div class="product-tabs" role="group" aria-label="Video xizmati">
+          <button class="product-tab" type="button" aria-pressed="true">
+            <span aria-hidden="true">◖))</span> Dublyaj
+          </button>
+          <button class="product-tab" type="button" disabled aria-label="Subtitr — tez kunda">
+            <span aria-hidden="true">▤</span> Subtitr <span class="soon-label">tez kunda</span>
+          </button>
+          <button class="product-tab" type="button" disabled aria-label="Tahlil — tez kunda">
+            <span aria-hidden="true">✧</span> Tahlil <span class="soon-label">tez kunda</span>
+          </button>
+        </div>
+
+        <div class="source-tabs" role="tablist" aria-label="Video manbasini tanlash">
+          <button id="landingYoutubeTab" class="source-tab" type="button" role="tab" aria-selected="true" aria-controls="landingYoutubePanel" tabindex="0">
+            <span aria-hidden="true">▣</span> YouTube havolasi
+          </button>
+          <button id="landingUploadTab" class="source-tab" type="button" role="tab" aria-selected="false" aria-controls="landingUploadPanel" tabindex="-1">
+            <span aria-hidden="true">⇧</span> Video fayl yuklash
+          </button>
+        </div>
+
+        <div id="landingYoutubePanel" class="source-panel" role="tabpanel" aria-labelledby="landingYoutubeTab" tabindex="0">
+          <div class="source-row">
+            <div class="source-field">
+              <span aria-hidden="true" class="text-xs text-slate-500">▶</span>
+              <input id="landingSourceUrl" type="url" autocomplete="url" placeholder="youtube.com/watch?v=..." aria-label="YouTube havolasi" />
+              <button id="landingPasteButton" class="paste-button" type="button">Joylashtirish</button>
+            </div>
+            <button class="source-submit" type="submit">Dublyaj qilish</button>
+          </div>
+        </div>
+
+        <div id="landingUploadPanel" class="source-panel hidden" role="tabpanel" aria-labelledby="landingUploadTab" tabindex="0">
+          <div class="source-row">
+            <input id="landingSourceFile" class="upload-field" type="file" accept=".mp4,video/mp4" aria-label="MP4 video fayl tanlash" />
+            <button class="source-submit" type="submit">Dublyaj qilish</button>
+          </div>
+        </div>
+        <p class="landing-hint">Havolani qo'ying yoki MP4 faylni tanlang. Video 15 daqiqagacha bo'lishi mumkin.</p>
+        <div id="landingError" class="landing-error hidden" role="alert"></div>
+        <p id="landingStatus" class="landing-status" role="status" aria-live="polite"></p>
+
+        <div class="voice-block">
+          <h2>Ovoz</h2>
+          <div class="voice-tabs" role="group" aria-label="Dublyaj ovozi">
+            <button class="voice-tab" type="button" data-voice="narrator" aria-pressed="true">✧ Avtomatik</button>
+            <button class="voice-tab" type="button" data-voice="male" aria-pressed="false">◖ Erkak</button>
+            <button class="voice-tab" type="button" data-voice="female" aria-pressed="false">◖ Ayol</button>
+          </div>
+        </div>
+
+        <div class="landing-options">
+          <span id="landingVoiceHint">Manba ovoziga mos ovoz avtomatik tanlanadi</span>
+          <label for="landingResolution">Sifat</label>
+          <select id="landingResolution" aria-label="Video sifati">
+            <option value="1080p">1080p</option>
+            <option value="720p">720p</option>
+          </select>
+        </div>
+      </form>
+
+    </section>
+
+    <section id="authView" class="hidden">
+      <a href="/" class="auth-brand" aria-label="V2V bosh sahifa">
+        <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 10.5v7M9 7.5v13M13 11v6M17 5v18M21 9v10M25 11.5v5" stroke="#ed1c24" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <span>V2V</span>
+      </a>
+      <h1 id="authTitle" class="auth-heading">Hisobingizga kiring</h1>
+      <p id="authSubtitle" class="auth-description mt-1">V2V hisobingiz orqali dublyajlaringizni davom ettiring.</p>
+      <div class="mt-5">
+        <button id="telegramAuthButton" type="button" disabled>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="12" fill="#229ED9"/>
+            <path d="m5.4 11.6 12.1-4.7c.6-.2 1.1.2.9 1l-2.1 10c-.1.7-.6.9-1.2.5l-3.4-2.5-1.7 1.6c-.2.2-.5.2-.5-.1l.1-3.7 6.4-5.8c.3-.3-.1-.4-.4-.2l-7.9 5-3.4-1.1c-.7-.2-.7-.7.1-1z" fill="#fff"/>
+          </svg>
+          Telegram orqali kirish / ro'yxatdan o'tish
+        </button>
+        <p id="telegramAuthHint" class="mt-2 text-center">Telegram login hozircha sozlanmagan.</p>
+      </div>
+      <div class="auth-divider my-5">yoki email bilan</div>
+      <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Hisob amallari">
+        <button id="loginTab" class="auth-tab" type="button" role="tab" aria-selected="true" aria-controls="loginForm">Kirish</button>
+        <button id="registerTab" class="auth-tab" type="button" role="tab" aria-selected="false" aria-controls="registerForm">Ro'yxatdan o'tish</button>
+      </div>
+      <form id="loginForm" class="mt-5 space-y-4">
+        <label class="block text-sm font-medium">Email
+          <input name="email" type="email" autocomplete="email" required class="auth-input" />
+        </label>
+        <label class="block text-sm font-medium">Parol
+          <input name="password" type="password" autocomplete="current-password" required class="auth-input" />
+        </label>
+        <button class="auth-submit">Kirish</button>
+      </form>
+      <form id="registerForm" class="mt-5 hidden space-y-4">
+        <label class="block text-sm font-medium">Email
+          <input name="email" type="email" autocomplete="email" required class="auth-input" />
+        </label>
+        <label class="block text-sm font-medium">Parol <span class="font-normal text-slate-500">(kamida 12 belgi)</span>
+          <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required class="auth-input" />
+        </label>
+        <button class="auth-submit">Bepul hisob yaratish</button>
+      </form>
+      <p id="authStatus" class="mt-4 min-h-5 text-sm text-slate-400" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="workspaceView" class="hidden">
+      <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-sm font-semibold uppercase tracking-widest text-indigo-300">V2V · O'zbekcha dublyaj</p>
+          <h1 class="mt-2 text-3xl font-bold">Yangi dublyaj</h1>
+        </div>
+        <nav id="mainNav" class="flex flex-wrap gap-2" aria-label="Asosiy navigatsiya">
+          <button data-panel="userPanel" class="nav-button rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium">Dublyaj</button>
+          <button id="adminNavButton" data-panel="adminPanel" class="nav-button hidden rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium hover:bg-slate-800">Admin</button>
+        </nav>
+      </div>
+
+      <section id="userPanel" class="workspace-panel">
+        <div class="workspace-form-shell">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
+            <h2 class="text-xl font-semibold">Yangi dublyaj</h2>
+            <p class="mt-1 text-sm text-slate-400">YouTube havolasi yoki MP4 fayl (maks. 15 daqiqa, 1 GB gacha).</p>
+            <form id="dubForm" class="mx-auto mt-6 w-full max-w-3xl space-y-4">
+              <label class="block text-sm font-medium text-slate-300">YouTube havolasi
+                <input id="sourceUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." class="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white placeholder:text-slate-600 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+              </label>
+              <label class="block text-sm font-medium text-slate-300">Yoki MP4 fayl
+                <input id="sourceFile" type="file" accept=".mp4,video/mp4" class="mt-1.5 block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-3 file:py-2 file:text-white focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+              </label>
+              <label class="block text-sm font-medium text-slate-300">Ovoz turi
+                <select id="voicePersona" class="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                  <option value="narrator">Avtomatik — manba ovoziga mos</option>
+                  <option value="male">Erkak ovozi</option>
+                  <option value="female">Ayol ovozi</option>
+                  <option value="child">Bola ovozi</option>
+                  <option value="male-deep">Erkak — chuqur ovoz</option>
+                  <option value="female-warm">Ayol — mayin ovoz</option>
+                </select>
+              </label>
+              <label class="block text-sm font-medium text-slate-300">Video sifati
+                <select id="resolution" class="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                  <option value="1080p">1080p</option>
+                  <option value="720p">720p</option>
+                </select>
+              </label>
+              <button id="submitButton" class="w-full rounded-xl bg-indigo-600 px-4 py-3.5 font-semibold hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-50">O'zbek tiliga tarjima qilish</button>
+            </form>
+            <div id="statusBox" class="mx-auto mt-6 hidden w-full max-w-3xl rounded-xl border border-slate-800 bg-slate-950 p-4" role="status" aria-live="polite">
+              <div class="mb-2 flex justify-between gap-3 text-sm">
+                <span id="statusText" class="text-indigo-300">Jarayon navbatda...</span>
+                <span id="progressText" class="font-mono">0%</span>
+              </div>
+              <div id="progressTrack" role="progressbar" aria-label="Dublyaj jarayoni" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="h-2.5 overflow-hidden rounded-full bg-slate-800">
+                <div id="progressBar" class="h-full rounded-full bg-indigo-500 transition-all" style="width: 0%"></div>
+              </div>
+              <p id="sourceDurationText" class="mt-2 text-xs text-slate-400"></p>
+            </div>
+            <div id="jobError" class="mx-auto mt-4 hidden w-full max-w-3xl rounded-xl border border-red-800 bg-red-950/60 p-4 text-sm text-red-200" role="alert"></div>
+            <div id="resultBox" class="mt-6 hidden space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-medium text-emerald-300">Video tayyor</span>
+                <a id="downloadLink" href="#" class="text-sm text-indigo-300 underline underline-offset-4">Yuklab olish</a>
+              </div>
+              <div id="videoPlayerShell" class="video-player-shell">
+                <video id="videoPlayer" controls playsinline preload="metadata" aria-label="O'zbekcha dublyaj qilingan video"></video>
+                <button id="fullscreenButton" class="player-fullscreen-button" type="button" aria-label="Videoni to'liq ekranga o'tkazish">To'liq ekran</button>
+              </div>
+              <p id="playerStatus" class="min-h-5 text-sm text-slate-400" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="adminPanel" class="workspace-panel hidden">
+        <div class="admin-console">
+          <header class="admin-console-header">
+            <div class="flex items-center gap-3">
+              <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 font-bold text-white" aria-hidden="true">V</span>
+              <div>
+                <h2 class="text-lg font-bold">V2V Admin</h2>
+                <p class="text-xs text-slate-500">Foydalanuvchi va dublyaj xizmatini boshqarish</p>
+              </div>
+            </div>
+            <button id="adminRefreshButton" type="button" class="admin-button">Yangilash</button>
+          </header>
+          <div id="adminError" class="mx-5 mt-5 hidden rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert"></div>
+          <div class="admin-main !pb-0">
+            <div id="adminOverview" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-live="polite"></div>
+          </div>
+          <div class="admin-console-layout">
+            <nav class="admin-sidebar" role="tablist" aria-label="Admin bo'limlari">
+              <p class="admin-sidebar-label">Boshqaruv</p>
+              <button data-admin-tab="overview" role="tab" aria-selected="true" class="admin-tab"><span aria-hidden="true">▦</span>Umumiy</button>
+              <button data-admin-tab="users" role="tab" aria-selected="false" class="admin-tab"><span aria-hidden="true">♙</span>Foydalanuvchilar</button>
+              <button data-admin-tab="jobs" role="tab" aria-selected="false" class="admin-tab"><span aria-hidden="true">▶</span>Dublyaj joblari</button>
+              <p class="admin-sidebar-label">Tizim</p>
+              <button data-admin-tab="usage" role="tab" aria-selected="false" class="admin-tab"><span aria-hidden="true">◉</span>AI xarajatlari</button>
+              <button data-admin-tab="audit" role="tab" aria-selected="false" class="admin-tab"><span aria-hidden="true">▤</span>Audit tarixi</button>
+              <button data-admin-tab="system" role="tab" aria-selected="false" class="admin-tab"><span aria-hidden="true">⌁</span>Salomatlik</button>
+            </nav>
+            <section class="admin-main" aria-live="polite">
+              <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 id="adminPageTitle" class="text-xl font-bold">Umumiy</h3>
+                  <p id="adminPageDescription" class="mt-1 text-xs text-slate-500">Platformaning jonli ko'rsatkichlari</p>
+                </div>
+                <p id="adminUpdatedAt" class="text-xs text-slate-500"></p>
+              </div>
+              <p id="adminLoading" class="hidden py-8 text-center text-sm text-slate-500" role="status">Ma'lumotlar yuklanmoqda...</p>
+              <div id="adminData"></div>
+            </section>
+          </div>
+        </div>
+        <dialog id="adminUserDialog" class="admin-dialog" aria-labelledby="adminUserDialogTitle">
+          <div id="adminUserDetail"></div>
+        </dialog>
+      </section>
+    </section>
+
+    <section id="marketingSections" aria-label="V2V haqida">
+      <div class="stats-strip full-bleed">
+        <div class="stats-grid">
+          <div class="stat-item">
+            <strong>15 daqiqa</strong>
+            <span>Bir videoning maksimal davomiyligi</span>
+          </div>
+          <div class="stat-item">
+            <strong>10 daqiqa</strong>
+            <span>Yangi akkaunt uchun boshlang'ich kvota</span>
+          </div>
+          <div class="stat-item">
+            <strong>2 manba</strong>
+            <span>YouTube havolasi yoki MP4 fayl</span>
+          </div>
+        </div>
+      </div>
+
+      <section id="features" class="marketing-section">
+        <div class="marketing-shell">
+          <div class="marketing-heading">
+            <h2>Video dublyaj uchun kerakli vositalar</h2>
+            <p>V2V video manbasini qabul qiladi, o'zbekcha ovoz variantini tanlashga imkon beradi va tayyor natijani shaxsiy tarixingda saqlaydi.</p>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card primary">
+              <span class="feature-icon" aria-hidden="true">↗</span>
+              <h3>YouTube yoki MP4</h3>
+              <p>O'zingdagi videoni ishlat: YouTube havolasini yubor yoki MP4 fayl yukla.</p>
+              <ul>
+                <li>15 daqiqagacha video</li>
+                <li>MP4 fayl 1 GB gacha</li>
+              </ul>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon" aria-hidden="true">◖))</span>
+              <h3>Ovoz va sifat tanlovi</h3>
+              <p>Dublyajni boshlashdan oldin mos ovoz uslubi va video sifatini belgilash mumkin.</p>
+              <ul>
+                <li>Neytral, erkak yoki ayol ovozi</li>
+                <li>720p yoki 1080p</li>
+              </ul>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon" aria-hidden="true">▣</span>
+              <h3>Ko'rish va yuklab olish</h3>
+              <p>Tayyor bo'lgach natijani brauzerda ko'r yoki MP4 formatida yuklab ol.</p>
+              <ul>
+                <li>Jarayon holati va progress</li>
+                <li>Shaxsiy joblar tarixi</li>
+              </ul>
+            </article>
+          </div>
+
+          <section class="v2v-callout" aria-labelledby="calloutTitle">
+            <div>
+              <h2 id="calloutTitle">O'zbekcha dublyajni hoziroq sinab ko'r</h2>
+              <p>Havola yoki MP4 faylni tanla. Kirgandan keyin video jarayonini kuzatib, tayyor natijani yuklab olishing mumkin.</p>
+            </div>
+            <a class="callout-link" href="#siteHeader">Dublyajni boshlash</a>
+          </section>
+        </div>
+      </section>
+
+      <section id="process" class="steps-section full-bleed">
+        <div class="marketing-shell">
+          <div class="marketing-heading">
+            <h2>Manbadan tayyor videoga</h2>
+            <p>Har bir job holati alohida ko'rsatiladi; tayyor video faqat qayta ishlash tugagach ochiladi.</p>
+          </div>
+          <div class="steps-grid">
+            <article class="step-card">
+              <span class="step-number">1</span>
+              <h3>Manbani yubor</h3>
+              <p>YouTube havolasi yoki MP4 faylni tanlab, ovoz va sifat variantini belgila.</p>
+            </article>
+            <article class="step-card">
+              <span class="step-number">2</span>
+              <h3>Job tekshiriladi</h3>
+              <p>Video talablari va mavjud kvota tekshiriladi; job shaxsiy hisobingga biriktiriladi.</p>
+            </article>
+            <article class="step-card">
+              <span class="step-number">3</span>
+              <h3>Dublyaj tayyorlanadi</h3>
+              <p>Video audio qismlarga ajratilib, tanlangan ovoz uslubida o'zbekcha audio yaratiladi.</p>
+            </article>
+            <article class="step-card">
+              <span class="step-number">4</span>
+              <h3>Ko'r yoki yuklab ol</h3>
+              <p>Job muvaffaqiyatli tugagach, natija video player va yuklab olish havolasida ko'rinadi.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="jobsSection" class="marketing-section hidden" aria-labelledby="jobsTitle">
+        <div class="marketing-shell">
+          <div class="jobs-heading">
+            <div>
+              <h2 id="jobsTitle">Mening videolarim</h2>
+              <p>Faqat o'z akkauntingda yaratilgan joblar ko'rsatiladi.</p>
+            </div>
+            <button id="refreshJobs" type="button" class="refresh-button">Yangilash</button>
+          </div>
+          <p id="jobsLoading" class="jobs-state" role="status">Tarix yuklanmoqda...</p>
+          <p id="jobsEmpty" class="jobs-state hidden">Hozircha job yo'q. Birinchi videongni dublyaj qilishdan boshlang.</p>
+          <div id="jobsError" class="jobs-error hidden" role="alert"></div>
+          <ul id="jobsList" class="jobs-grid"></ul>
+        </div>
+      </section>
+
+      <section id="faq" class="marketing-section">
+        <div class="marketing-shell about-faq-grid">
+          <section class="about-section" aria-labelledby="aboutTitle">
+            <h2 id="aboutTitle">V2V haqida</h2>
+            <p class="about-copy">V2V — YouTube va MP4 videolariga o'zbekcha dublyaj tayyorlash uchun web ilova. Video qayta ishlangach, natija hisobingdagi tarixda ko'rinadi; uni brauzerda tomosha qilish yoki yuklab olish mumkin.</p>
+            <p class="about-copy">Har bir foydalanuvchi faqat o'z joblarini ko'radi. Yangi akkaunt uchun boshlang'ich bepul kvota mavjud; administrator kvota o'zgarishlarini audit qiladi.</p>
+          </section>
+          <section class="faq-section" aria-labelledby="faqTitle">
+            <h2 id="faqTitle">Ko'p so'raladigan savollar</h2>
+            <div class="faq-list mt-5">
+              <details class="faq-item">
+                <summary>Qanday video yuborish mumkin?</summary>
+                <p>YouTube havolasi yoki MP4 fayl. Video 15 daqiqagacha; yuklanadigan MP4 fayl 1 GB dan oshmasligi kerak.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Natija qayerda chiqadi?</summary>
+                <p>Job holatini ish maydonidagi tarixdan kuzat. Muvaffaqiyatli tugagach, player va yuklab olish havolasi paydo bo'ladi.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Bepul kvota qanday ishlaydi?</summary>
+                <p>Yangi akkauntga bir martalik 10 daqiqalik boshlang'ich kvota beriladi. Har bir job uchun video davomiyligiga qarab kvota hisoblanadi.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Dublyaj xatolik bersa nima qilaman?</summary>
+                <p>Job holati va xato xabari tarixda ko'rinadi. Dublyaj so'rovi serverdagi Gemini sozlamasi va yetarli kvotaga bog'liq.</p>
+              </details>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <footer class="site-footer full-bleed">
+        <div class="marketing-shell">
+          <div class="footer-grid">
+            <div class="footer-brand">
+              <a href="#siteHeader" class="brand-mark" aria-label="V2V boshiga qaytish">
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                  <path d="M5 10.5v7M9 7.5v13M13 11v6M17 5v18M21 9v10M25 11.5v5" stroke="#ed1c24" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+                <span>V2V</span>
+              </a>
+              <p>YouTube va MP4 videolarini o'zbekcha dublyaj qilish uchun web ilova.</p>
+            </div>
+            <div class="footer-column">
+              <h2>Ilova</h2>
+              <a href="#siteHeader">Dublyajni boshlash</a>
+              <a href="#features">Imkoniyatlar</a>
+              <a href="#process">Jarayon</a>
+            </div>
+            <div class="footer-column">
+              <h2>Yordam</h2>
+              <a href="#faq">Savollar</a>
+              <a href="#siteHeader">Yuqoriga qaytish</a>
+            </div>
+          </div>
+          <div class="footer-bottom">V2V · O'zbekcha video dublyaj</div>
+        </div>
+      </footer>
+    </section>
+  </main>
 
   <script>
-    const form = document.getElementById("dubForm");
-    const submitBtn = document.getElementById("submitBtn");
-    const statusBox = document.getElementById("statusBox");
-    const statusText = document.getElementById("statusText");
-    const progressPct = document.getElementById("progressPct");
-    const progressBar = document.getElementById("progressBar");
-    const errorBox = document.getElementById("errorBox");
-    const resultBox = document.getElementById("resultBox");
-    const videoPlayer = document.getElementById("videoPlayer");
-    const downloadLink = document.getElementById("downloadLink");
-
+    const $ = (id) => document.getElementById(id);
+    let hlsPlayer = null;
+    let pendingSourceUrl = "";
+    let landingVoicePersona = "narrator";
+    const landingView = $("landingView");
+    const authView = $("authView");
+    const workspaceView = $("workspaceView");
+    const globalMessage = $("globalMessage");
+    const loginTab = $("loginTab");
+    const registerTab = $("registerTab");
+    const loginForm = $("loginForm");
+    const registerForm = $("registerForm");
+    const authStatus = $("authStatus");
+    let currentUser = null;
     let activeEventSource = null;
     let activePollTimer = null;
+    let adminTab = "overview";
+    let adminOffset = 0;
+    let adminUserFilters = { q: "", role: "", state: "" };
+    let adminJobFilters = { q: "", status: "" };
+
+    function csrfToken() {
+      const item = document.cookie.split("; ").find((cookie) => cookie.startsWith("v2v_csrf="));
+      return item ? decodeURIComponent(item.slice("v2v_csrf=".length)) : "";
+    }
+
+    async function api(path, options = {}) {
+      const headers = new Headers(options.headers || {});
+      if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+      const token = csrfToken();
+      if (token) headers.set("X-CSRF-Token", token);
+      const response = await fetch(path, { ...options, headers, credentials: "same-origin" });
+      if (response.status === 204) return null;
+      let data = {};
+      try {
+        data = await response.json();
+      } catch {
+        if (response.ok) throw new Error("Server noto'g'ri formatdagi javob qaytardi.");
+      }
+      if (!response.ok) {
+        const detail = data.detail;
+        const message = typeof detail === "string"
+          ? detail
+          : Array.isArray(detail)
+            ? detail.map((item) => item.msg || "Maydon qiymati noto'g'ri").join("; ")
+            : "So'rov bajarilmadi (" + response.status + ")";
+        const error = new Error(message);
+        error.status = response.status;
+        throw error;
+      }
+      return data;
+    }
+
+    function safeMediaUrl(value) {
+      try {
+        const parsed = new URL(value, window.location.origin);
+        if (parsed.origin !== window.location.origin || !parsed.pathname.startsWith("/api/v1/dub/jobs/")) return "";
+        return parsed.pathname;
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function setVideoSource(manifestUrl, fallbackUrl) {
+      const video = $("videoPlayer");
+      if (hlsPlayer) {
+        hlsPlayer.destroy();
+        hlsPlayer = null;
+      }
+      const playerStatus = $("playerStatus");
+      let fallbackStarted = false;
+      const useMp4Fallback = () => {
+        if (fallbackStarted) {
+          playerStatus.textContent = "Videoni brauzerda ko'rsatib bo'lmadi. Yuklab olish havolasidan foydalan.";
+          return;
+        }
+        fallbackStarted = true;
+        if (hlsPlayer) {
+          hlsPlayer.destroy();
+          hlsPlayer = null;
+        }
+        video.src = fallbackUrl;
+        video.load();
+        playerStatus.textContent = "HLS ochilmadi, MP4 orqali qayta yuklanmoqda.";
+      };
+      video.onerror = () => {
+        if (!fallbackStarted) useMp4Fallback();
+        else playerStatus.textContent = "Videoni brauzerda ko'rsatib bo'lmadi. Yuklab olish havolasidan foydalan.";
+      };
+      video.onloadeddata = () => {
+        playerStatus.textContent = "";
+      };
+      playerStatus.textContent = "";
+      if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = manifestUrl;
+        video.load();
+      } else if (window.Hls && Hls.isSupported()) {
+        hlsPlayer = new Hls({ xhrSetup: (xhr) => { xhr.withCredentials = true; } });
+        hlsPlayer.on(Hls.Events.ERROR, (_event, data) => {
+          if (data.fatal) useMp4Fallback();
+        });
+        hlsPlayer.loadSource(manifestUrl);
+        hlsPlayer.attachMedia(video);
+      } else {
+        video.src = fallbackUrl;
+        fallbackStarted = true;
+        video.load();
+      }
+    }
+
+    function formatDuration(seconds) {
+      const total = Math.floor(Number(seconds));
+      if (!Number.isFinite(total) || total <= 0) return "Aniqlanmoqda";
+      return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function showGlobalError(message) {
+      globalMessage.textContent = message;
+      globalMessage.classList.remove("hidden");
+    }
+
+    function setAuthTab(tab) {
+      const loginActive = tab === "login";
+      loginForm.classList.toggle("hidden", !loginActive);
+      registerForm.classList.toggle("hidden", loginActive);
+      loginTab.className = "auth-tab";
+      registerTab.className = "auth-tab";
+      loginTab.setAttribute("aria-selected", String(loginActive));
+      registerTab.setAttribute("aria-selected", String(!loginActive));
+      $("authTitle").textContent = loginActive ? "Hisobingizga kiring" : "Yangi hisob yarating";
+      $("authSubtitle").textContent = loginActive
+        ? "V2V hisobingiz orqali dublyajlaringizni davom ettiring."
+        : "Har bir yangi hisobga 10 daqiqa bepul kvota beriladi.";
+      authStatus.textContent = "";
+    }
+
+    function showLanding() {
+      currentUser = null;
+      if (window.location.pathname === "/admin") window.history.replaceState(null, "", "/");
+      landingView.classList.remove("hidden");
+      authView.classList.add("hidden");
+      workspaceView.classList.add("hidden");
+      $("marketingSections").classList.remove("hidden");
+      $("jobsSection").classList.add("hidden");
+      document.body.classList.remove("dark-app");
+      document.body.classList.remove("auth-app");
+      $("publicNav").classList.remove("hidden");
+      $("publicActions").classList.remove("hidden");
+      $("accountBar").classList.add("hidden");
+      $("accountBar").classList.remove("flex");
+      $("jobsNavLink").classList.add("hidden");
+    }
+
+    function showAuth(tab = "login") {
+      landingView.classList.add("hidden");
+      authView.classList.remove("hidden");
+      workspaceView.classList.add("hidden");
+      $("marketingSections").classList.add("hidden");
+      $("jobsSection").classList.add("hidden");
+      document.body.classList.remove("dark-app");
+      document.body.classList.add("auth-app");
+      $("publicNav").classList.add("hidden");
+      $("publicActions").classList.add("hidden");
+      $("accountBar").classList.add("hidden");
+      $("accountBar").classList.remove("flex");
+      $("jobsNavLink").classList.add("hidden");
+      setAuthTab(tab);
+      if (pendingSourceUrl) $("sourceUrl").value = pendingSourceUrl;
+      $("voicePersona").value = landingVoicePersona;
+      $("resolution").value = $("landingResolution").value;
+    }
+
+    function showWorkspace(user) {
+      currentUser = user;
+      landingView.classList.add("hidden");
+      authView.classList.add("hidden");
+      workspaceView.classList.remove("hidden");
+      $("marketingSections").classList.remove("hidden");
+      $("jobsSection").classList.remove("hidden");
+      document.body.classList.remove("dark-app");
+      document.body.classList.remove("auth-app");
+      $("publicNav").classList.remove("hidden");
+      $("publicActions").classList.add("hidden");
+      $("jobsNavLink").classList.remove("hidden");
+      $("accountBar").classList.remove("hidden");
+      $("accountBar").classList.add("flex");
+      $("accountEmail").textContent = user.email || (
+        user.telegram_username ? "@" + user.telegram_username : "Telegram hisobi"
+      );
+      $("quotaLabel").textContent = Math.floor(user.free_seconds_left / 60) + " daqiqa qoldi";
+      $("adminNavButton").classList.toggle("hidden", user.role !== "admin");
+      if (pendingSourceUrl) {
+        $("sourceUrl").value = pendingSourceUrl;
+        pendingSourceUrl = "";
+      }
+      if (window.location.pathname === "/admin" && user.role !== "admin") {
+        window.history.replaceState(null, "", "/");
+        showPanel("userPanel");
+        showGlobalError("Bu sahifaga kirish uchun admin ruxsati kerak.");
+      } else {
+        showPanel(window.location.pathname === "/admin" ? "adminPanel" : "userPanel");
+      }
+      loadJobs();
+    }
+
+    function showPanel(panelId) {
+      if (panelId === "adminPanel" && currentUser?.role !== "admin") return;
+      const targetPath = panelId === "adminPanel" ? "/admin" : "/";
+      if (window.location.pathname !== targetPath) window.history.pushState(null, "", targetPath);
+      document.querySelectorAll(".workspace-panel").forEach((panel) => panel.classList.toggle("hidden", panel.id !== panelId));
+      document.querySelectorAll(".nav-button").forEach((button) => {
+        const active = button.dataset.panel === panelId;
+        button.classList.toggle("bg-indigo-600", active);
+        button.classList.toggle("border", !active);
+        button.classList.toggle("border-slate-700", !active);
+      });
+      if (panelId === "adminPanel" && currentUser?.role === "admin") loadAdmin();
+    }
+
+    window.addEventListener("popstate", () => {
+      if (window.location.pathname === "/admin") {
+        if (currentUser?.role === "admin") {
+          showPanel("adminPanel");
+        } else if (currentUser) {
+          window.history.replaceState(null, "", "/");
+          showPanel("userPanel");
+          showGlobalError("Bu sahifaga kirish uchun admin ruxsati kerak.");
+        } else {
+          showAuth("login");
+        }
+      } else if (currentUser) {
+        showPanel("userPanel");
+      } else {
+        showLanding();
+      }
+    });
 
     function stopTracking() {
-      if (activeEventSource) {
-        activeEventSource.close();
-        activeEventSource = null;
-      }
-      if (activePollTimer) {
-        clearInterval(activePollTimer);
-        activePollTimer = null;
-      }
+      if (activeEventSource) activeEventSource.close();
+      if (activePollTimer) clearInterval(activePollTimer);
+      activeEventSource = null;
+      activePollTimer = null;
     }
 
-    function updateUI(job) {
-      const pct = job.progress_pct || 0;
-      progressPct.textContent = pct + "%";
-      progressBar.style.width = pct + "%";
-      statusText.textContent = job.status === "processing"
-        ? "Video yuklanmoqda va Gemini o'zbek tiliga o'girmoqda..."
-        : job.status;
-
+    function updateJob(job) {
+      $("statusBox").classList.remove("hidden");
+      const duration = Number(job.video_duration_sec);
+      $("sourceDurationText").textContent = Number.isFinite(duration) && duration > 0
+        ? `Manba davomiyligi: ${formatDuration(duration)}`
+        : "";
+      const progress = Number(job.progress_pct) || 0;
+      $("progressText").textContent = progress + "%";
+      $("progressBar").style.width = progress + "%";
+      $("progressTrack").setAttribute("aria-valuenow", String(progress));
+      const labels = {
+        queued: "Navbatda — ish boshlanishini kutmoqda",
+        processing: "Video qayta ishlanmoqda va o'zbekcha ovoz yaratilmoqda",
+        ready: "Dublyaj tayyor",
+        failed: "Dublyaj bajarilmadi"
+      };
+      $("statusText").textContent = labels[job.status] || "Jarayon holati yangilanmoqda";
       if (job.status === "ready" && job.output_video_url) {
         stopTracking();
-        submitBtn.disabled = false;
-        resultBox.classList.remove("hidden");
-        if (videoPlayer.getAttribute("src") !== job.output_video_url) {
-          videoPlayer.src = job.output_video_url;
+        $("submitButton").disabled = false;
+        $("jobError").classList.add("hidden");
+        const mediaUrl = safeMediaUrl(job.output_video_url);
+        if (!mediaUrl) {
+          $("jobError").textContent = "Server xavfsiz video manzilini qaytarmadi.";
+          $("jobError").classList.remove("hidden");
+          return;
         }
-        downloadLink.href = job.output_video_url;
+        $("resultBox").classList.remove("hidden");
+        const mp4Url = `/api/v1/dub/jobs/${encodeURIComponent(job.id)}/media`;
+        setVideoSource(mediaUrl, mp4Url);
+        $("downloadLink").href = mp4Url;
+        refreshQuota();
+        void loadJobs();
       } else if (job.status === "failed") {
         stopTracking();
-        submitBtn.disabled = false;
-        errorBox.textContent = "Xato: " + (job.error_message || "Noma'lum xatolik");
-        errorBox.classList.remove("hidden");
+        $("submitButton").disabled = false;
+        $("jobError").textContent = job.error_message || "Noma'lum xatolik. Keyinroq qayta urinib ko'r.";
+        $("jobError").classList.remove("hidden");
+        refreshQuota();
+        void loadJobs();
       }
     }
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      stopTracking();
-      errorBox.classList.add("hidden");
-      resultBox.classList.add("hidden");
-      statusBox.classList.remove("hidden");
-      submitBtn.disabled = true;
-
+    async function refreshQuota() {
       try {
-        const res = await fetch("/api/v1/dub/jobs", {
+        const user = await api("/api/v1/auth/me");
+        $("quotaLabel").textContent = Math.floor(user.free_seconds_left / 60) + " daqiqa qoldi";
+      } catch (error) {
+        showGlobalError("Kvota holatini yangilab bo'lmadi: " + error.message);
+      }
+    }
+
+    async function loadJobs() {
+      $("jobsLoading").classList.remove("hidden");
+      $("jobsError").classList.add("hidden");
+      $("jobsEmpty").classList.add("hidden");
+      try {
+        const jobs = await api("/api/v1/dub/jobs?limit=50");
+        $("jobsLoading").classList.add("hidden");
+        const list = $("jobsList");
+        list.replaceChildren();
+        if (!jobs.length) {
+          $("jobsEmpty").classList.remove("hidden");
+          return;
+        }
+        const statusLabels = {
+          queued: ["Navbatda", "queued"],
+          processing: ["Jarayonda", "processing"],
+          ready: ["Tayyor", "ready"],
+          failed: ["Xatolik", "failed"]
+        };
+        for (const job of jobs) {
+          const item = document.createElement("li");
+          item.className = "job-card";
+          const [statusLabel, statusClass] = statusLabels[job.status] || ["Noma'lum", "queued"];
+          const duration = formatDuration(job.video_duration_sec);
+          const mediaUrl = job.status === "ready" ? safeMediaUrl(`/api/v1/dub/jobs/${encodeURIComponent(job.id)}/media`) : "";
+          const progress = Math.max(0, Math.min(100, Number(job.progress_pct) || 0));
+          item.innerHTML = `<div class="job-card-art" aria-hidden="true"><span>V2V</span><strong>◖))</strong></div><div class="job-card-meta"><span class="job-status job-status-${statusClass}">${escapeHtml(statusLabel)}</span><span class="job-duration">${escapeHtml(duration)}</span></div><p class="job-id">Job ${escapeHtml(String(job.id).slice(0, 8))}</p><div class="job-progress-track" role="progressbar" aria-label="Dublyaj progressi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><div class="job-progress-bar" style="width:${progress}%"></div></div>${mediaUrl ? `<a class="job-card-link" href="${escapeHtml(mediaUrl)}">Tayyor videoni yuklab olish</a>` : ""}${job.status === "failed" ? `<p class="job-card-error">${escapeHtml(job.error_message || "Jarayon bajarilmadi")}</p>` : ""}`;
+          list.append(item);
+        }
+      } catch (error) {
+        $("jobsLoading").classList.add("hidden");
+        $("jobsError").textContent = error.message;
+        $("jobsError").classList.remove("hidden");
+      }
+    }
+
+    function renderAdminTable(headers, rows) {
+      if (!rows.length) return '<div class="admin-card py-10 text-center text-sm text-slate-500">Ma’lumot topilmadi.</div>';
+      return `<div class="admin-table-wrap"><table class="admin-table"><thead><tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+    }
+
+    function adminPagination(records) {
+      const page = Math.floor(adminOffset / 50) + 1;
+      return `<div class="mt-3 flex items-center justify-between text-xs text-slate-500"><span>${page}-sahifa · ${records.length} ta yozuv</span><div class="flex gap-2"><button data-page="previous" class="admin-button" ${adminOffset === 0 ? "disabled" : ""}>Oldingi</button><button data-page="next" class="admin-button" ${records.length < 50 ? "disabled" : ""}>Keyingi</button></div></div>`;
+    }
+
+    function bindAdminPagination(records) {
+      $("adminData").querySelectorAll("[data-page]").forEach((button) => button.addEventListener("click", () => {
+        adminOffset = Math.max(0, adminOffset + (button.dataset.page === "next" ? 50 : -50));
+        loadAdmin();
+      }));
+    }
+
+    function showAdminError(error) {
+      $("adminError").textContent = error.message || "Admin so'rovi bajarilmadi.";
+      $("adminError").classList.remove("hidden");
+    }
+
+    function adminMetric(label, value, note, accent = "#315cf4") {
+      return `<article class="admin-metric-card"><span class="mb-3 block h-1 w-9 rounded-full" style="background:${accent}"></span><p class="text-xs font-medium text-slate-500">${escapeHtml(label)}</p><p class="mt-1 text-2xl font-bold tracking-tight text-slate-900">${escapeHtml(value)}</p><p class="mt-1 text-[10px] text-slate-500">${escapeHtml(note)}</p></article>`;
+    }
+
+    function renderAdminMetrics(summary) {
+      $("adminOverview").innerHTML = [
+        adminMetric("Jami foydalanuvchi", summary.users, `${summary.active_users} faol · ${summary.blocked_users} bloklangan`),
+        adminMetric("Dublyaj joblari", summary.jobs, `${summary.ready_jobs} tayyor · ${summary.failed_jobs} xatolik`, "#16a37a"),
+        adminMetric("Navbat / jarayon", `${summary.queued_jobs} / ${summary.processing_jobs}`, "Faol joblar", "#f59e0b"),
+        adminMetric("Dublyaj qilingan", `${summary.processed_minutes} daq.`, "Tayyor video davomiyligi", "#8b5cf6"),
+        adminMetric("AI xarajati (taxmin)", `$${Number(summary.estimated_ai_cost_usd).toFixed(4)}`, "To'lov yoki daromad emas", "#ea580c")
+      ].join("");
+    }
+
+    function renderAdminOverview(summary, analytics) {
+      const series = analytics.series;
+      const max = Math.max(1, ...series.map((item) => item.users + item.jobs));
+      const bars = series.map((item) => {
+        const height = Math.max(3, Math.round(((item.users + item.jobs) / max) * 100));
+        return `<div class="admin-chart-column" title="${escapeHtml(item.users)} yangi user · ${escapeHtml(item.jobs)} job"><span>${escapeHtml(item.users + item.jobs)}</span><div class="admin-chart-bar" style="height:${height}%"></div><span>${escapeHtml(item.date.slice(5))}</span></div>`;
+      }).join("");
+      const funnel = [
+        ["Ro'yxatdan o'tgan", summary.users],
+        ["Kamida bir job boshlagan", summary.users_with_jobs],
+        ["Tayyor natijasi bor", summary.users_with_ready_jobs]
+      ].map(([label, value]) => {
+        const percent = summary.users ? Math.round((Number(value) / summary.users) * 100) : 0;
+        return `<div class="mb-4"><div class="mb-1 flex justify-between gap-3 text-xs"><span>${escapeHtml(label)}</span><span class="font-semibold">${escapeHtml(value)} (${percent}%)</span></div><div class="h-2.5 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-indigo-500" style="width:${percent}%"></div></div></div>`;
+      }).join("");
+      $("adminData").innerHTML = `<div class="grid gap-4 xl:grid-cols-2"><article class="admin-card"><h4 class="font-semibold">Oxirgi 7 kun · foydalanuvchi va job faolligi</h4><p class="mt-1 text-xs text-slate-500">Har ustun yangi ro'yxatdan o'tishlar va joblar yig'indisi.</p><div class="admin-chart-bars">${bars}</div><div class="mt-3 flex gap-4 text-xs text-slate-500"><span>Jami user: ${escapeHtml(series.reduce((sum, item) => sum + item.users, 0))}</span><span>Jami job: ${escapeHtml(series.reduce((sum, item) => sum + item.jobs, 0))}</span></div></article><article class="admin-card"><h4 class="font-semibold">Foydalanuvchi voronkasi</h4><p class="mb-5 mt-1 text-xs text-slate-500">Ro'yxatdan tayyor natijagacha · hisoblar yig'ma</p>${funnel}</article><article class="admin-card xl:col-span-2"><h4 class="font-semibold">Operatsion holat</h4><div class="mt-4 grid gap-3 sm:grid-cols-3"><div class="rounded-lg bg-slate-50 p-3"><p class="text-xs text-slate-500">Tayyor natijalar</p><p class="mt-1 font-semibold">${escapeHtml(summary.ready_jobs)} job</p></div><div class="rounded-lg bg-slate-50 p-3"><p class="text-xs text-slate-500">Muvaffaqiyatsiz</p><p class="mt-1 font-semibold">${escapeHtml(summary.failed_jobs)} job</p></div><div class="rounded-lg bg-slate-50 p-3"><p class="text-xs text-slate-500">Bloklangan account</p><p class="mt-1 font-semibold">${escapeHtml(summary.blocked_users)}</p></div></div></article></div>`;
+    }
+
+    async function loadAdmin() {
+      if (currentUser?.role !== "admin") return;
+      $("adminError").classList.add("hidden");
+      $("adminLoading").classList.remove("hidden");
+      $("adminData").replaceChildren();
+      try {
+        const summary = await api("/api/v1/admin/overview");
+        renderAdminMetrics(summary);
+        const pageInfo = {
+          overview: ["Umumiy", "Platformaning jonli va yig'ma ko'rsatkichlari"],
+          users: ["Foydalanuvchilar", "Hisob, coin-kvota, rol va kirish holatini boshqarish"],
+          jobs: ["Dublyaj joblari", "Foydalanuvchilarning job holati, natija va xatolarini kuzatish"],
+          usage: ["AI xarajatlari", "Joblardan hisoblangan taxminiy Gemini xarajati; billing emas"],
+          audit: ["Audit tarixi", "Adminlar bajargan muhim amallar"],
+          system: ["Salomatlik", "Ilova bog'liqliklari va ishga tushirish holati"]
+        }[adminTab];
+        $("adminPageTitle").textContent = pageInfo[0];
+        $("adminPageDescription").textContent = pageInfo[1];
+        const query = new URLSearchParams({ limit: "50", offset: String(adminOffset) });
+        if (adminTab === "overview") {
+          const analytics = await api("/api/v1/admin/analytics?days=7");
+          renderAdminOverview(summary, analytics);
+        } else if (adminTab === "users") {
+          if (adminUserFilters.q) query.set("q", adminUserFilters.q);
+          if (adminUserFilters.role) query.set("role", adminUserFilters.role);
+          if (adminUserFilters.state) query.set("state", adminUserFilters.state);
+          renderAdminUsers(await api(`/api/v1/admin/users?${query}`));
+        } else if (adminTab === "jobs") {
+          if (adminJobFilters.q) query.set("q", adminJobFilters.q);
+          if (adminJobFilters.status) query.set("status", adminJobFilters.status);
+          renderAdminJobs(await api(`/api/v1/admin/jobs?${query}`));
+        } else if (adminTab === "usage") {
+          renderAdminUsage(summary, await api("/api/v1/admin/analytics?days=30"));
+        } else if (adminTab === "audit") {
+          renderAdminAudit(await api(`/api/v1/admin/audit?${query}`));
+        } else if (adminTab === "system") {
+          renderAdminSystem(await api("/api/v1/admin/system"));
+        }
+        $("adminUpdatedAt").textContent = `Yangilandi ${new Date().toLocaleTimeString()}`;
+        $("adminLoading").classList.add("hidden");
+      } catch (error) {
+        $("adminLoading").classList.add("hidden");
+        showAdminError(error);
+      }
+    }
+
+    function renderAdminUsers(users) {
+      const rows = users.map((user) => {
+        const account = user.email || (user.telegram_username ? `@${user.telegram_username}` : "Telegram hisob");
+        const coins = Math.floor(user.free_seconds_left / 60);
+        return `<tr><td><strong>${escapeHtml(account)}</strong><div class="mt-1 font-mono text-[10px] text-slate-400">${escapeHtml(String(user.id).slice(0, 8))}</div></td><td><span class="rounded-full bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-700">${escapeHtml(user.role)}</span></td><td>${coins} coin <span class="text-slate-400">(${Math.floor(user.free_seconds_left / 60)} daq.)</span></td><td><span class="rounded-full px-2 py-1 text-[10px] ${user.is_active ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}">${user.is_active ? "Faol" : "Bloklangan"}</span></td><td>${escapeHtml(new Date(user.created_at).toLocaleDateString())}</td><td><button data-user="${escapeHtml(user.id)}" class="admin-button">Batafsil</button></td></tr>`;
+      });
+      $("adminData").innerHTML = `<form id="adminUserFilter" class="mb-3 flex flex-wrap gap-2"><input name="q" value="${escapeHtml(adminUserFilters.q)}" class="admin-input min-w-48 flex-1" placeholder="Email, Telegram yoki ID bo'yicha qidirish" aria-label="Foydalanuvchini qidirish" /><select name="role" class="admin-input" aria-label="Rol bo'yicha filter"><option value="">Barcha rollar</option><option value="user" ${adminUserFilters.role === "user" ? "selected" : ""}>User</option><option value="admin" ${adminUserFilters.role === "admin" ? "selected" : ""}>Admin</option></select><select name="state" class="admin-input" aria-label="Holat bo'yicha filter"><option value="">Barcha holatlar</option><option value="active" ${adminUserFilters.state === "active" ? "selected" : ""}>Faol</option><option value="blocked" ${adminUserFilters.state === "blocked" ? "selected" : ""}>Bloklangan</option></select><button class="admin-button admin-button-primary">Qidirish</button></form>${renderAdminTable(["Hisob", "Rol", "Coin-kvota", "Holat", "Ro'yxatdan o'tgan", "Amal"], rows)}${adminPagination(users)}`;
+      $("adminUserFilter").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        adminUserFilters = {
+          q: String(values.get("q") || "").trim(),
+          role: String(values.get("role") || ""),
+          state: String(values.get("state") || "")
+        };
+        adminOffset = 0;
+        loadAdmin();
+      });
+      $("adminData").querySelectorAll("[data-user]").forEach((button) => button.addEventListener("click", () => openAdminUser(button.dataset.user)));
+      bindAdminPagination(users);
+    }
+
+    function renderAdminJobs(jobs) {
+      const rows = jobs.map((job) => {
+        const retry = job.status === "failed"
+          ? `<button data-retry="${escapeHtml(job.id)}" class="admin-button">Qayta urinish</button>`
+          : "—";
+        const duration = job.video_duration_sec ? `${Math.floor(job.video_duration_sec / 60)}:${String(job.video_duration_sec % 60).padStart(2, "0")}` : "—";
+        const cost = job.estimated_cost_usd == null ? "—" : `$${Number(job.estimated_cost_usd).toFixed(4)}`;
+        return `<tr><td>${escapeHtml(job.owner_email)}</td><td class="font-mono">${escapeHtml(job.source_video_id)}</td><td>${escapeHtml(job.status)} · ${escapeHtml(job.progress_pct)}%</td><td>${duration}</td><td>${cost}</td><td>${escapeHtml(new Date(job.created_at).toLocaleString())}</td><td>${retry}</td></tr>`;
+      });
+      $("adminData").innerHTML = `<form id="adminJobFilter" class="mb-3 flex flex-wrap gap-2"><input name="q" value="${escapeHtml(adminJobFilters.q)}" class="admin-input min-w-48 flex-1" placeholder="Email, Telegram yoki YouTube ID" aria-label="Job qidirish" /><select name="status" class="admin-input" aria-label="Job holati"><option value="">Barcha holatlar</option>${["queued", "processing", "ready", "failed"].map((item) => `<option value="${item}" ${adminJobFilters.status === item ? "selected" : ""}>${item}</option>`).join("")}</select><button class="admin-button admin-button-primary">Filterlash</button></form>${renderAdminTable(["Foydalanuvchi", "Video ID", "Holat", "Davomiylik", "AI xarajat", "Yaratilgan", "Amal"], rows)}${adminPagination(jobs)}`;
+      $("adminJobFilter").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        adminJobFilters = { q: String(values.get("q") || "").trim(), status: String(values.get("status") || "") };
+        adminOffset = 0;
+        loadAdmin();
+      });
+      $("adminData").querySelectorAll("[data-retry]").forEach((button) => button.addEventListener("click", async () => {
+        if (!confirm("Muvaffaqiyatsiz job qayta navbatga qo'yilsinmi?")) return;
+        button.disabled = true;
+        try {
+          await api(`/api/v1/admin/jobs/${encodeURIComponent(button.dataset.retry)}/retry`, { method: "POST" });
+          loadAdmin();
+        } catch (error) {
+          showAdminError(error);
+          button.disabled = false;
+        }
+      }));
+      bindAdminPagination(jobs);
+    }
+
+    function renderAdminUsage(summary, analytics) {
+      const dailyJobs = analytics.series.map((item) => item.jobs);
+      const maxJobs = Math.max(1, ...dailyJobs);
+      const bars = analytics.series.map((item) => {
+        const height = Math.max(3, Math.round((item.jobs / maxJobs) * 100));
+        return `<div class="admin-chart-column" title="${escapeHtml(item.jobs)} job"><span>${escapeHtml(item.jobs)}</span><div class="admin-chart-bar" style="height:${height}%;background:#f59e0b"></div><span>${escapeHtml(item.date.slice(5))}</span></div>`;
+      }).join("");
+      $("adminData").innerHTML = `<div class="grid gap-4 sm:grid-cols-3"><article class="admin-card"><p class="text-xs text-slate-500">Yig'ma hisoblangan AI xarajat</p><p class="mt-2 text-2xl font-bold">$${Number(summary.estimated_ai_cost_usd).toFixed(4)}</p><p class="mt-1 text-[10px] text-slate-500">Payment provider hisobi emas</p></article><article class="admin-card"><p class="text-xs text-slate-500">Tayyor videolar</p><p class="mt-2 text-2xl font-bold">${escapeHtml(summary.ready_jobs)}</p><p class="mt-1 text-[10px] text-slate-500">${escapeHtml(summary.processed_minutes)} daqiqa media</p></article><article class="admin-card"><p class="text-xs text-slate-500">Davom etayotgan joblar</p><p class="mt-2 text-2xl font-bold">${escapeHtml(summary.queued_jobs + summary.processing_jobs)}</p><p class="mt-1 text-[10px] text-slate-500">In-process job runner</p></article></div><article class="admin-card mt-4"><h4 class="font-semibold">Oxirgi 30 kun · joblar hajmi</h4><p class="mt-1 text-xs text-slate-500">Token darajasidagi usage hozir saqlanmaydi; xarajat job estimate'dan.</p><div class="admin-chart-bars admin-chart-month">${bars}</div></article>`;
+    }
+
+    function renderAdminAudit(entries) {
+      const rows = entries.map((entry) => `<tr><td class="whitespace-nowrap">${escapeHtml(new Date(entry.created_at).toLocaleString())}</td><td><strong>${escapeHtml(entry.action)}</strong><div class="mt-1 text-[10px] text-slate-400">${escapeHtml(entry.resource_type)} · ${escapeHtml(entry.resource_id || "—")}</div></td><td class="font-mono text-[10px]">${escapeHtml(String(entry.actor_user_id).slice(0, 12))}</td><td>${escapeHtml(entry.reason || "—")}</td></tr>`);
+      $("adminData").innerHTML = `${renderAdminTable(["Vaqt", "Amal / resurs", "Admin ID", "Sabab"], rows)}${adminPagination(entries)}`;
+      bindAdminPagination(entries);
+    }
+
+    function renderAdminSystem(system) {
+      const checks = [
+        ["Database", system.database === "ok", system.database === "ok" ? "Ulanish mavjud" : "Ulanishda xatolik"],
+        ["FFmpeg", system.ffmpeg_available, system.ffmpeg_available ? "Media binary topildi" : "FFmpeg topilmadi"],
+        ["FFprobe", system.ffprobe_available, system.ffprobe_available ? "Video metadata tekshiruvi tayyor" : "FFprobe topilmadi"],
+        ["Gemini API", system.gemini_configured, system.gemini_configured ? "API key konfiguratsiya qilingan" : "GEMINI_API_KEY yo'q"]
+      ];
+      const cards = checks.map(([label, ok, description]) => `<article class="admin-card"><div class="flex items-center justify-between gap-3"><h4 class="font-semibold">${escapeHtml(label)}</h4><span class="rounded-full px-2 py-1 text-[10px] font-semibold ${ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}">${ok ? "Tayyor" : "Tekshirish kerak"}</span></div><p class="mt-3 text-xs text-slate-500">${escapeHtml(description)}</p></article>`).join("");
+      $("adminData").innerHTML = `<div class="grid gap-3 md:grid-cols-3">${cards}</div><article class="admin-card mt-4"><h4 class="font-semibold">Job runner</h4><p class="mt-2 text-sm text-amber-800">${escapeHtml(system.job_execution)}</p><p class="mt-2 text-xs text-slate-500">Bu jarayon persistent queue emas: ilova qayta ishga tushsa faol BackgroundTasks yo'qolishi mumkin.</p></article><article class="admin-card mt-4"><h4 class="font-semibold">Xavfsizlik eslatmasi</h4><p class="mt-2 text-xs text-slate-500">Gemini secret qiymati admin panelga chiqarilmaydi. Provider kalitini faqat server muhit o'zgaruvchisidan boshqar.</p></article>`;
+    }
+
+    async function openAdminUser(userId) {
+      try {
+        const user = await api(`/api/v1/admin/users/${encodeURIComponent(userId)}`);
+        const account = user.email || (user.telegram_username ? `@${user.telegram_username}` : "Telegram hisob");
+        const isSelf = currentUser?.id === user.id;
+        $("adminUserDetail").innerHTML = `<header class="flex items-start justify-between border-b border-slate-200 p-5"><div><h3 id="adminUserDialogTitle" class="font-bold">${escapeHtml(account)}</h3><p class="mt-1 font-mono text-[10px] text-slate-500">${escapeHtml(user.id)}</p></div><button type="button" data-close-user class="admin-button" aria-label="Yopish">Yopish</button></header><div class="space-y-4 p-5"><div class="grid grid-cols-3 gap-2"><div class="rounded-lg bg-slate-50 p-3"><p class="text-[10px] text-slate-500">Coin-kvota</p><strong>${Math.floor(user.free_seconds_left / 60)}</strong></div><div class="rounded-lg bg-slate-50 p-3"><p class="text-[10px] text-slate-500">Tayyor job</p><strong>${user.ready_jobs}</strong></div><div class="rounded-lg bg-slate-50 p-3"><p class="text-[10px] text-slate-500">Xato job</p><strong>${user.failed_jobs}</strong></div></div><p class="text-xs text-slate-500">Jami ${user.total_jobs} job · ${user.is_active ? "Faol" : "Bloklangan"} · ${escapeHtml(new Date(user.created_at).toLocaleString())}<br />1 coin = 1 daqiqa dubbing quota (60 soniya); pul balansi emas.</p><div id="adminUserActionError" class="hidden rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800" role="alert"></div><form id="adminCreditForm" class="admin-card space-y-3"><h4 class="font-semibold">Coin-kvotani o'zgartirish</h4><div class="flex flex-wrap gap-2"><select name="operation" class="admin-input"><option value="add">Coin qo'shish</option><option value="subtract">Coin ayirish</option></select><input name="coins" type="number" min="1" max="1666" required class="admin-input w-28" placeholder="Coin" aria-label="Coin soni" /></div><input name="reason" minlength="5" maxlength="500" required class="admin-input w-full" placeholder="Sabab (majburiy)" aria-label="Coin o'zgarish sababi" /><button class="admin-button admin-button-primary">Saqlash</button></form><form id="adminRoleForm" class="admin-card space-y-3"><h4 class="font-semibold">Rolni o'zgartirish</h4><div class="flex gap-2"><select name="role" class="admin-input flex-1" ${isSelf ? "disabled" : ""}><option value="user" ${user.role === "user" ? "selected" : ""}>Foydalanuvchi</option><option value="admin" ${user.role === "admin" ? "selected" : ""}>Admin</option></select><input name="reason" minlength="5" maxlength="500" required class="admin-input flex-1" placeholder="Sabab" aria-label="Rol o'zgarish sababi" /></div><button class="admin-button" ${isSelf ? "disabled" : ""}>Rolni saqlash</button></form><form id="adminStatusForm" class="admin-card space-y-3"><h4 class="font-semibold">Kirish holati</h4><p class="text-xs text-slate-500">Bloklangan akkauntning keyingi API so'rovlari rad etiladi.</p><input name="reason" minlength="5" maxlength="500" required class="admin-input w-full" placeholder="Bloklash/ochish sababi" aria-label="Holat o'zgarish sababi" /><button class="admin-button ${user.is_active ? "admin-button-danger" : "admin-button-primary"}" ${isSelf ? "disabled" : ""}>${user.is_active ? "Akkauntni bloklash" : "Akkauntni faollashtirish"}</button></form></div>`;
+        const dialog = $("adminUserDialog");
+        if (!dialog.open) dialog.showModal();
+        $("adminUserDetail").querySelector("[data-close-user]").addEventListener("click", () => dialog.close());
+        const userIdPath = `/api/v1/admin/users/${encodeURIComponent(user.id)}`;
+        const submitAction = (formId, path, payloadBuilder, method = "POST") => {
+          $(formId).addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const values = new FormData(form);
+            if (path.endsWith("/status") && user.is_active && !confirm("Foydalanuvchini bloklash tasdiqlansinmi?")) return;
+            if (path.endsWith("/role") && values.get("role") !== user.role && !confirm("Foydalanuvchi rolini o'zgartirish tasdiqlansinmi?")) return;
+            if (path.endsWith("/credits") && values.get("operation") === "subtract" && !confirm("Foydalanuvchi coin-kvotasidan ayirish tasdiqlansinmi?")) return;
+            const button = form.querySelector("button");
+            button.disabled = true;
+            try {
+              await api(path, { method, body: JSON.stringify(payloadBuilder(values)) });
+              await loadAdmin();
+              await refreshQuota();
+              await openAdminUser(user.id);
+            } catch (error) {
+              const actionError = $("adminUserActionError");
+              actionError.textContent = error.message || "Amal bajarilmadi.";
+              actionError.classList.remove("hidden");
+              button.disabled = false;
+            }
+          });
+        };
+        submitAction("adminCreditForm", `${userIdPath}/credits`, (values) => ({
+          coins: Number(values.get("coins")),
+          operation: values.get("operation"),
+          reason: values.get("reason")
+        }));
+        submitAction("adminRoleForm", `${userIdPath}/role`, (values) => ({
+          role: values.get("role"),
+          reason: values.get("reason")
+        }), "PATCH");
+        submitAction("adminStatusForm", `${userIdPath}/status`, (values) => ({
+          is_active: !user.is_active,
+          reason: values.get("reason")
+        }), "PATCH");
+      } catch (error) {
+        showAdminError(error);
+      }
+    }
+
+    loginTab.addEventListener("click", () => setAuthTab("login"));
+    registerTab.addEventListener("click", () => setAuthTab("register"));
+    document.querySelectorAll(".nav-button").forEach((button) => button.addEventListener("click", () => showPanel(button.dataset.panel)));
+    document.querySelectorAll(".admin-tab").forEach((button) => button.addEventListener("click", () => {
+      adminTab = button.dataset.adminTab;
+      adminOffset = 0;
+      document.querySelectorAll(".admin-tab").forEach((tab) => {
+        const active = tab === button;
+        tab.setAttribute("aria-selected", String(active));
+      });
+      loadAdmin();
+    }));
+    $("adminRefreshButton").addEventListener("click", loadAdmin);
+
+    async function submitAuth(event, endpoint) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const button = form.querySelector("button");
+      button.disabled = true;
+      authStatus.textContent = "So'rov yuborilmoqda...";
+      try {
+        const values = new FormData(form);
+        const result = await api(endpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            source_url: document.getElementById("sourceUrl").value.trim(),
-            target_lang: "uz",
-            voice_persona: document.getElementById("voicePersona").value,
-            resolution: "1080p"
-          })
+          body: JSON.stringify({ email: values.get("email"), password: values.get("password") })
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(JSON.stringify(data.detail || data));
+        authStatus.textContent = "";
+        showWorkspace(result.user);
+      } catch (error) {
+        authStatus.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+    loginForm.addEventListener("submit", (event) => submitAuth(event, "/api/v1/auth/login"));
+    registerForm.addEventListener("submit", (event) => submitAuth(event, "/api/v1/auth/register"));
 
-        const es = new EventSource(`/api/v1/dub/jobs/${data.id}/stream`);
-        activeEventSource = es;
-        es.onmessage = (ev) => {
-          const job = JSON.parse(ev.data);
-          updateUI(job);
-        };
-        es.onerror = () => {
-          es.close();
-          if (activeEventSource === es) activeEventSource = null;
-        };
+    $("loginNavButton").addEventListener("click", () => showAuth("login"));
+    $("registerNavButton").addEventListener("click", () => showAuth("register"));
+    $("telegramAuthButton").addEventListener("click", () => {
+      if (!$("telegramAuthButton").disabled) {
+        window.location.assign("/api/v1/auth/telegram/start");
+      }
+    });
 
-        // SSE uzilib qolsa ham progress qotib qolmasligi uchun har 2.5s zaxira polling
+    async function loadAuthProviders() {
+      const button = $("telegramAuthButton");
+      const hint = $("telegramAuthHint");
+      try {
+        const providers = await api("/api/v1/auth/providers");
+        button.disabled = !providers.telegram_enabled;
+        hint.textContent = providers.telegram_enabled
+          ? "Tasdiqlash Telegram ilovasida amalga oshadi."
+          : "Telegram kirishi uchun V2V bot va domen sozlamalari kerak.";
+      } catch {
+        button.disabled = true;
+        hint.textContent = "Telegram login holatini tekshirib bo'lmadi. Keyinroq qayta urinib ko'ring.";
+      }
+    }
+
+    loadAuthProviders();
+    function selectLandingSource(source) {
+      const youtubeSelected = source === "youtube";
+      $("landingYoutubeTab").setAttribute("aria-selected", String(youtubeSelected));
+      $("landingUploadTab").setAttribute("aria-selected", String(!youtubeSelected));
+      $("landingYoutubeTab").tabIndex = youtubeSelected ? 0 : -1;
+      $("landingUploadTab").tabIndex = youtubeSelected ? -1 : 0;
+      $("landingYoutubePanel").classList.toggle("hidden", !youtubeSelected);
+      $("landingUploadPanel").classList.toggle("hidden", youtubeSelected);
+    }
+
+    $("landingYoutubeTab").addEventListener("click", () => selectLandingSource("youtube"));
+    $("landingUploadTab").addEventListener("click", () => selectLandingSource("upload"));
+    document.querySelectorAll(".source-tab").forEach((tab) => {
+      tab.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const nextSource = tab.id === "landingYoutubeTab"
+          ? (event.key === "ArrowRight" ? "upload" : "youtube")
+          : (event.key === "ArrowLeft" ? "youtube" : "upload");
+        const nextTab = nextSource === "youtube" ? $("landingYoutubeTab") : $("landingUploadTab");
+        selectLandingSource(nextSource);
+        nextTab.focus();
+      });
+    });
+    $("landingPasteButton").addEventListener("click", async () => {
+      try {
+        $("landingSourceUrl").value = await navigator.clipboard.readText();
+        $("landingStatus").textContent = "Havola joylashtirildi.";
+      } catch {
+        $("landingStatus").textContent = "Clipboard'dan o'qib bo'lmadi. Havolani maydonga qo'lda qo'ying.";
+      }
+    });
+    document.querySelectorAll(".voice-tab").forEach((button) => {
+      button.addEventListener("click", () => {
+        landingVoicePersona = button.dataset.voice;
+        document.querySelectorAll(".voice-tab").forEach((tab) => {
+          tab.setAttribute("aria-pressed", String(tab === button));
+        });
+        const voiceNames = {
+          narrator: "Manba ovoziga mos ovoz avtomatik tanlanadi.",
+          male: "Erkak ovozi tanlandi.",
+          female: "Ayol ovozi tanlandi."
+        };
+        $("landingVoiceHint").textContent = voiceNames[landingVoicePersona];
+      });
+    });
+    $("landingForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const uploadSelected = $("landingUploadPanel").classList.contains("hidden") === false;
+      const sourceUrl = $("landingSourceUrl").value.trim();
+      const sourceFile = $("landingSourceFile").files[0];
+      if ((!uploadSelected && !sourceUrl) || (uploadSelected && !sourceFile)) {
+        $("landingError").textContent = uploadSelected
+          ? "Avval MP4 video faylni tanlang."
+          : "YouTube havolasini kiriting.";
+        $("landingError").classList.remove("hidden");
+        return;
+      }
+      $("landingError").classList.add("hidden");
+      pendingSourceUrl = uploadSelected ? "" : sourceUrl;
+      $("landingStatus").textContent = uploadSelected
+        ? "Video tanlandi. Davom etish uchun hisobga kiring; keyin faylni qayta tanlang."
+        : "Davom etish uchun hisobga kiring yoki yangi hisob yarating.";
+      showAuth("login");
+      authStatus.textContent = uploadSelected
+        ? "Tizimga kirgandan so'ng MP4 faylni qayta tanlang va dublyajni boshlang."
+        : "Havola tayyor. Tizimga kirgandan so'ng dublyajni boshlashingiz mumkin.";
+    });
+
+    $("logoutButton").addEventListener("click", async () => {
+      try {
+        await api("/api/v1/auth/logout", { method: "POST" });
+        stopTracking();
+        showLanding();
+      } catch (error) {
+        showGlobalError(error.message);
+      }
+    });
+
+    $("refreshJobs").addEventListener("click", loadJobs);
+    $("dubForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const sourceFile = $("sourceFile").files[0];
+      const sourceUrl = $("sourceUrl").value.trim();
+      if (!sourceFile && !sourceUrl) {
+        $("jobError").textContent = "YouTube havolasi yoki MP4 faylni tanlang.";
+        $("jobError").classList.remove("hidden");
+        return;
+      }
+      stopTracking();
+      $("jobError").classList.add("hidden");
+      $("resultBox").classList.add("hidden");
+      $("submitButton").disabled = true;
+      $("statusBox").classList.remove("hidden");
+      $("statusText").textContent = "Job navbatga qo'yilmoqda...";
+      try {
+        const voicePersona = $("voicePersona").value;
+        const resolution = $("resolution").value;
+        const job = sourceFile
+          ? await api(`/api/v1/dub/uploads?target_lang=uz&voice_persona=${encodeURIComponent(voicePersona)}&resolution=${encodeURIComponent(resolution)}`, {
+              method: "POST",
+              headers: { "Content-Type": sourceFile.type || "video/mp4" },
+              body: sourceFile
+            })
+          : await api("/api/v1/dub/jobs", {
+              method: "POST",
+              body: JSON.stringify({
+                source_url: sourceUrl,
+                target_lang: "uz",
+                voice_persona: voicePersona,
+                resolution
+              })
+            });
+        updateJob(job);
+        const eventSource = new EventSource(`/api/v1/dub/jobs/${encodeURIComponent(job.id)}/stream`);
+        activeEventSource = eventSource;
+        eventSource.onmessage = (event) => updateJob(JSON.parse(event.data));
+        eventSource.onerror = () => {
+          eventSource.close();
+          if (activeEventSource === eventSource) activeEventSource = null;
+        };
         activePollTimer = setInterval(async () => {
           try {
-            const pollRes = await fetch(`/api/v1/dub/jobs/${data.id}`, { cache: "no-store" });
-            if (!pollRes.ok) return;
-            const job = await pollRes.json();
-            updateUI(job);
-          } catch (_) {
-            // Tarmoqda vaqtinchalik uzilish bo'lsa keyingi intervalda qayta urinadi
+            updateJob(await api(`/api/v1/dub/jobs/${encodeURIComponent(job.id)}`, { cache: "no-store" }));
+          } catch (error) {
+            $("jobError").textContent = error.message;
+            $("jobError").classList.remove("hidden");
           }
         }, 2500);
-      } catch (err) {
-        stopTracking();
-        submitBtn.disabled = false;
-        errorBox.textContent = err.message;
-        errorBox.classList.remove("hidden");
+        await loadJobs();
+      } catch (error) {
+        $("submitButton").disabled = false;
+        $("statusBox").classList.add("hidden");
+        $("jobError").textContent = error.message;
+        $("jobError").classList.remove("hidden");
       }
+    });
+
+    $("fullscreenButton").addEventListener("click", async () => {
+      const shell = $("videoPlayerShell");
+      const video = $("videoPlayer");
+      try {
+        if (document.fullscreenElement === shell) {
+          await document.exitFullscreen();
+        } else if (shell.requestFullscreen) {
+          await shell.requestFullscreen();
+        } else if (typeof video.webkitEnterFullscreen === "function") {
+          video.webkitEnterFullscreen();
+        } else {
+          $("playerStatus").textContent = "Bu brauzer to'liq ekran rejimini qo'llamaydi.";
+        }
+      } catch {
+        $("playerStatus").textContent = "Brauzer to'liq ekran rejimiga ruxsat bermadi.";
+      }
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      const isFullscreen = document.fullscreenElement === $("videoPlayerShell");
+      $("fullscreenButton").textContent = isFullscreen ? "Ekrandan chiqish" : "To'liq ekran";
+      $("fullscreenButton").setAttribute(
+        "aria-label",
+        isFullscreen ? "To'liq ekrandan chiqish" : "Videoni to'liq ekranga o'tkazish",
+      );
+    });
+
+    const authError = new URLSearchParams(window.location.search).get("auth_error");
+    if (authError) {
+      showAuth("login");
+      authStatus.textContent = authError === "telegram_cancelled"
+        ? "Telegram orqali kirish bekor qilindi."
+        : authError === "telegram_blocked"
+          ? "Akkauntingiz vaqtincha bloklangan."
+          : "Telegram orqali kirishda xatolik yuz berdi. Qayta urinib ko'ring.";
+      window.history.replaceState(null, "", "/");
+    }
+
+    api("/api/v1/auth/me").then(showWorkspace).catch((error) => {
+      if (!authError) {
+        if (window.location.pathname === "/admin") showAuth("login");
+        else showLanding();
+      }
+      if (error.status !== 401) showGlobalError(error.message);
     });
   </script>
 </body>

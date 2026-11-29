@@ -50,7 +50,9 @@ def _iter_windows_fallback_files(exe_name: str) -> list[Path]:
     ]
 
     if winget_packages.is_dir():
-        for pkg_dir in winget_packages.glob("*ffmpeg*"):
+        for pkg_dir in winget_packages.iterdir():
+            if "ffmpeg" not in pkg_dir.name.casefold():
+                continue
             if pkg_dir.is_dir():
                 candidates.extend(pkg_dir.rglob(exe_name))
 

@@ -36,17 +36,46 @@ class MediaService:
             "duration_sec": duration,
         }
 
-    async def download_youtube(self, url: str, work_dir: Path) -> tuple[Path, Path]:
+    async def get_local_video_metadata(self, video_path: Path) -> dict:
+        command = [
+            self.ffprobe_bin,
+            "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "json",
+            str(video_path),
+        ]
+        result = json.loads(await self._run_capture(command))
+        duration = int(float(result.get("format", {}).get("duration") or 0))
+        if duration <= 0:
+            raise ValueError("Video davomiyligini aniqlab bo'lmadi")
+        if duration > settings.max_video_duration_sec:
+            raise ValueError(
+                f"Video juda uzun ({duration}s). MVP v1 limiti: "
+                f"{settings.max_video_duration_sec}s (15 daqiqa)"
+            )
+        return {
+            "external_id": video_path.stem,
+            "title": video_path.stem,
+            "duration_sec": duration,
+        }
+
+    async def download_youtube(
+        self,
+        url: str,
+        work_dir: Path,
+        resolution: str = "1080p",
+    ) -> tuple[Path, Path]:
         work_dir.mkdir(parents=True, exist_ok=True)
         video_out = work_dir / "source.mp4"
         audio_out = work_dir / "source.wav"
 
         ffmpeg_dir = str(Path(self.ffmpeg_bin).parent)
+        max_height = "720" if resolution == "720p" else "1080"
         dl_cmd = [
             sys.executable, "-m", "yt_dlp",
             "--no-playlist",
             "--ffmpeg-location", ffmpeg_dir,
-            "-f", "bestvideo[ext=mp4][height<=1080]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+            "-f", f"bestvideo[ext=mp4][height<={max_height}]+bestaudio[ext=m4a]/best[ext=mp4]/best",
             "--merge-output-format", "mp4",
             "-o", str(video_out),
             url,
@@ -150,13 +179,48 @@ class MediaService:
         output_path: str,
     ) -> None:
         Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+        probe = json.loads(
+            await self._run_capture(
+                [
+                    self.ffprobe_bin,
+                    "-v", "error",
+                    "-select_streams", "v:0",
+                    "-show_entries", "stream=codec_name,pix_fmt,width,height",
+                    "-of", "json",
+                    video_path,
+                ]
+            )
+        )
+        video_streams = probe.get("streams", [])
+        if not video_streams:
+            raise RuntimeError("Video stream topilmadi")
+        video_stream = video_streams[0]
+        width = video_stream.get("width")
+        height = video_stream.get("height")
+        if (
+            video_stream.get("codec_name") == "h264"
+            and video_stream.get("pix_fmt") in {"yuv420p", "yuvj420p"}
+            and isinstance(width, int)
+            and isinstance(height, int)
+            and width % 2 == 0
+            and height % 2 == 0
+        ):
+            video_codec_args = ["-c:v", "copy"]
+        else:
+            video_codec_args = [
+                "-c:v", "libx264",
+                "-preset", "veryfast",
+                "-crf", "23",
+                "-pix_fmt", "yuv420p",
+                "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+            ]
         command = [
             self.ffmpeg_bin, "-y",
             "-i", video_path,
             "-i", dubbed_audio_path,
             "-map", "0:v:0",
             "-map", "1:a:0",
-            "-c:v", "copy",
+            *video_codec_args,
             "-c:a", "aac",
             "-b:a", "192k",
             "-shortest",
@@ -164,6 +228,28 @@ class MediaService:
             output_path,
         ]
         await self._run(command)
+
+    async def create_hls_package(self, video_path: Path, output_dir: Path) -> Path:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        playlist_path = output_dir / "playlist.m3u8"
+        segment_pattern = output_dir / "segment_%05d.ts"
+        command = [
+            self.ffmpeg_bin, "-y",
+            "-i", str(video_path),
+            "-map", "0:v:0",
+            "-map", "0:a:0",
+            "-c", "copy",
+            "-f", "hls",
+            "-hls_time", str(settings.chunk_duration_sec),
+            "-hls_playlist_type", "vod",
+            "-hls_flags", "independent_segments",
+            "-hls_segment_filename", str(segment_pattern),
+            str(playlist_path),
+        ]
+        await self._run(command)
+        if not playlist_path.is_file():
+            raise RuntimeError("FFmpeg HLS playlist yaratmadi")
+        return playlist_path
 
     @staticmethod
     async def _run(command: list[str]) -> None:

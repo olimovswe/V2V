@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import io
 from pathlib import Path
 from types import SimpleNamespace
@@ -51,17 +52,21 @@ def test_ensure_wav_bytes_adds_24khz_mono_header_for_pcm() -> None:
 async def test_synthesize_falls_back_to_flagship_tts(monkeypatch: pytest.MonkeyPatch) -> None:
     seen_models: list[str] = []
 
-    class FakeModels:
-        def generate_content(self, *, model: str, contents: str, config=None):
+    class FakeInteractions:
+        def create(self, *, model: str, **_kwargs):
             seen_models.append(model)
             if model == "gemini-3.8-flash-lite-tts":
                 raise RuntimeError("primary overloaded")
-            part = SimpleNamespace(inline_data=SimpleNamespace(data=b"\x01\x00" * 10, mime_type="audio/pcm"))
-            return SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=[part]))])
+            return SimpleNamespace(
+                output_audio=SimpleNamespace(
+                    data=base64.b64encode(b"\x01\x00" * 10).decode("ascii"),
+                    mime_type="audio/pcm",
+                )
+            )
 
     monkeypatch.setattr(
         "app.services.gemini_dubbing.genai.Client",
-        lambda **kwargs: SimpleNamespace(models=FakeModels()),
+        lambda **kwargs: SimpleNamespace(interactions=FakeInteractions()),
     )
     svc = GeminiDubbingService(api_key="AQ.test-key-123")
     audio = await svc.synthesize("Salom", voice_id="Kore")
@@ -100,14 +105,23 @@ async def test_audio_to_uzbek_script_and_dub_chunk(
     class FakeModels:
         def generate_content(self, *, model: str, contents, config=None):
             called_models.append(model)
-            if model == "gemini-3.5-flash-lite":
-                return SimpleNamespace(text="Salom, bugun FastAPI haqida gaplashamiz.")
-            part = SimpleNamespace(inline_data=SimpleNamespace(data=b"\x01\x00" * 8, mime_type="audio/pcm"))
-            return SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=[part]))])
+            return SimpleNamespace(text="Salom, bugun FastAPI haqida gaplashamiz.")
+
+    class FakeInteractions:
+        def create(self, *, model: str, **_kwargs):
+            called_models.append(model)
+            if model == "gemini-3.5-transcribe":
+                return SimpleNamespace(output_text="Hello, today we discuss FastAPI.", steps=[])
+            return SimpleNamespace(
+                output_audio=SimpleNamespace(
+                    data=base64.b64encode(b"\x01\x00" * 8).decode("ascii"),
+                    mime_type="audio/pcm",
+                )
+            )
 
     monkeypatch.setattr(
         "app.services.gemini_dubbing.genai.Client",
-        lambda **kwargs: SimpleNamespace(models=FakeModels()),
+        lambda **kwargs: SimpleNamespace(models=FakeModels(), interactions=FakeInteractions()),
     )
     monkeypatch.setattr(
         GeminiDubbingService,
@@ -122,7 +136,9 @@ async def test_audio_to_uzbek_script_and_dub_chunk(
     dubbed = await svc.dub_chunk(str(audio_file), voice_id="Kore", style="warm", target_seconds=45)
     assert dubbed.startswith(b"RIFF")
     assert called_models == [
+        "gemini-3.5-transcribe",
         "gemini-3.5-flash-lite",
+        "gemini-3.5-transcribe",
         "gemini-3.5-flash-lite",
         "gemini-3.8-flash-lite-tts",
     ]
@@ -176,13 +192,26 @@ async def test_429_uses_configured_text_and_tts_fallbacks(
                 raise RuntimeError("429 RESOURCE_EXHAUSTED. Please retry in 35s.")
             if model == "gemini-3.6-flash":
                 return SimpleNamespace(text="Salom dunyo!")
-            part = SimpleNamespace(inline_data=SimpleNamespace(data=b"\x01\x00" * 4, mime_type="audio/pcm"))
-            return SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=[part]))])
+            return SimpleNamespace(text="Salom dunyo!")
+
+    class FakeInteractions:
+        def create(self, *, model: str, **_kwargs):
+            called_models.append(model)
+            if model == "gemini-3.5-transcribe":
+                return SimpleNamespace(output_text="Hello world", steps=[])
+            if model == "gemini-3.8-flash-lite-tts":
+                raise RuntimeError("429 RESOURCE_EXHAUSTED. Please retry in 35s.")
+            return SimpleNamespace(
+                output_audio=SimpleNamespace(
+                    data=base64.b64encode(b"\x01\x00" * 4).decode("ascii"),
+                    mime_type="audio/pcm",
+                )
+            )
 
     monkeypatch.setattr("app.services.gemini_dubbing.asyncio.sleep", fake_sleep)
     monkeypatch.setattr(
         "app.services.gemini_dubbing.genai.Client",
-        lambda **kwargs: SimpleNamespace(models=FakeModels()),
+        lambda **kwargs: SimpleNamespace(models=FakeModels(), interactions=FakeInteractions()),
     )
     monkeypatch.setattr(
         GeminiDubbingService,
@@ -198,6 +227,7 @@ async def test_429_uses_configured_text_and_tts_fallbacks(
 
     assert audio.startswith(b"RIFF")
     assert called_models == [
+        "gemini-3.5-transcribe",
         "gemini-3.5-flash-lite",
         "gemini-3.6-flash",
         "gemini-3.8-flash-lite-tts",
@@ -216,13 +246,18 @@ async def test_audio_script_uses_last_configured_text_fallback(
     class FakeModels:
         def generate_content(self, *, model: str, contents, config=None):
             called_models.append(model)
-            if model != "gemini-3.8-flash":
-                raise RuntimeError("404 model not found")
-            return SimpleNamespace(text="Oxirgi zaxira model ishladi.")
+            if model == "gemini-3.8-flash":
+                return SimpleNamespace(text="Oxirgi zaxira model ishladi.")
+            raise RuntimeError("404 model not found")
+
+    class FakeInteractions:
+        def create(self, *, model: str, **_kwargs):
+            assert model == "gemini-3.5-transcribe"
+            return SimpleNamespace(output_text="Hello there", steps=[])
 
     monkeypatch.setattr(
         "app.services.gemini_dubbing.genai.Client",
-        lambda **kwargs: SimpleNamespace(models=FakeModels()),
+        lambda **kwargs: SimpleNamespace(models=FakeModels(), interactions=FakeInteractions()),
     )
     monkeypatch.setattr(
         GeminiDubbingService,

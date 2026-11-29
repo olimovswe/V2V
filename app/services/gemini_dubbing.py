@@ -1,10 +1,12 @@
 import asyncio
+import base64
 import io
+import logging
 import re
 import subprocess
 import wave
 from pathlib import Path
-from typing import Any, Callable, TypeVar
+from typing import Any, Callable, Literal, TypeVar
 
 from google import genai
 from google.genai import types
@@ -12,6 +14,11 @@ from app.core.config import settings
 from app.services.ffmpeg_locator import resolve_media_binary
 
 T = TypeVar("T")
+logger = logging.getLogger(__name__)
+
+
+class GeminiConfigurationError(RuntimeError):
+    pass
 
 
 class GeminiDubbingService:
@@ -19,7 +26,7 @@ class GeminiDubbingService:
         raw_key = api_key if api_key is not None else settings.gemini_api_key
         key = raw_key.strip().strip('"').strip("'")
         if not key:
-            raise RuntimeError("GEMINI_API_KEY is not configured")
+            raise GeminiConfigurationError("GEMINI_API_KEY is not configured")
 
         self._key = key
         http_opts = types.HttpOptions(api_version=settings.gemini_api_version, timeout=45_000)
@@ -151,23 +158,93 @@ class GeminiDubbingService:
 
         def build_call(model_name: str) -> Callable[[genai.Client], dict[str, Any]]:
             def call(client: genai.Client) -> dict[str, Any]:
-                resp = client.models.generate_content(
+                resp = client.interactions.create(
                     model=model_name,
-                    contents=[
-                        "Transcribe all spoken speech in this audio accurately word-for-word. "
-                        "If there is no speech (only silence or music), return an empty string.",
-                        types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
+                    input=[
+                        {
+                            "type": "user_input",
+                            "content": [
+                                {
+                                    "type": "audio",
+                                    "data": io.BytesIO(audio_bytes),
+                                    "mime_type": mime_type,
+                                }
+                            ],
+                        }
                     ],
+                    generation_config={
+                        "transcription_config": {
+                            "mode": {
+                                "type": "verbatim",
+                                "diarization_mode": "speaker",
+                                "timestamp_granularities": ["word"],
+                            }
+                        }
+                    },
                 )
-                return {"text": (resp.text or "").strip()}
+                words: list[dict[str, str | None]] = []
+                for step in getattr(resp, "steps", None) or []:
+                    if getattr(step, "type", None) != "model_output":
+                        continue
+                    for content in getattr(step, "content", None) or []:
+                        for annotation in getattr(content, "annotations", None) or []:
+                            if getattr(annotation, "type", None) == "word_info":
+                                words.append(
+                                    {
+                                        "text": getattr(annotation, "text", None),
+                                        "start_offset": getattr(annotation, "start_offset", None),
+                                        "end_offset": getattr(annotation, "end_offset", None),
+                                        "speaker": getattr(annotation, "speaker", None),
+                                    }
+                                )
+                return {"text": (getattr(resp, "output_text", None) or "").strip(), "words": words}
 
             return call
 
         return await self._run_with_model_fallback(
+            settings.gemini_model_stt,
+            (),
+            build_call,
+        )
+
+    async def detect_vocal_presentation(
+        self,
+        audio_path: str,
+    ) -> Literal["male", "female", "unknown"]:
+        audio_bytes, mime_type = await asyncio.to_thread(self._compress_for_stt, audio_path)
+        prompt = (
+            "Listen only to the dominant speaking voice in this short audio. "
+            "Classify its audible vocal presentation as male, female, or unknown; "
+            "do not infer the speaker's identity or age. If speech is absent, "
+            "voices are mixed, or the sound is ambiguous, answer unknown. "
+            "Return exactly one lowercase word: male, female, or unknown."
+        )
+
+        def build_call(model_name: str) -> Callable[[genai.Client], str]:
+            def call(client: genai.Client) -> str:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=[
+                        prompt,
+                        types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
+                    ],
+                )
+                return (response.text or "").strip().lower().strip("` .\n\t")
+
+            return call
+
+        label = await self._run_with_model_fallback(
             settings.gemini_model_text,
             (settings.gemini_model_text_fallback, settings.gemini_model_text_fallback_2),
             build_call,
         )
+        if label == "male":
+            return "male"
+        if label == "female":
+            return "female"
+        if label != "unknown":
+            logger.warning("Gemini voice detection returned an unsupported label; using unknown")
+        return "unknown"
 
     async def translate(self, text: str, target_seconds: int = 20) -> str:
         if not text.strip():
@@ -199,37 +276,11 @@ class GeminiDubbingService:
         )
 
     async def audio_to_uzbek_script(self, audio_path: str, target_seconds: int = 45) -> str:
-        """Listen to chunk audio and directly return a timed Uzbek dubbing script in one API call."""
-        audio_bytes, mime_type = await asyncio.to_thread(self._compress_for_stt, audio_path)
-        max_words = max(8, int(target_seconds * 2.4))
-        prompt = (
-            "Sen professional o'zbek dublyaj tarjimonisan. Audio ichidagi barcha nutqni tinglab, "
-            "to'g'ridan-to'g'ri tabiiy, jonli o'zbek tilidagi dublyaj matnini yoz.\n"
-            "Qoidalar:\n"
-            "1. Faqat tayyor o'zbekcha dublyaj matnini qaytar (izoh, vaqt belgisi yoki qo'shtirnoq yozma).\n"
-            "2. Agar audioda nutq bo'lmasa (faqat jimjitlik yoki musiqa bo'lsa), bo'sh satr qaytar.\n"
-            "3. Texnik atamalar (API, Python, server, function) va ismlarni to'g'ri saqla.\n"
-            f"4. Matn {target_seconds} soniya ichida o'qilishiga sig'ishi uchun maksimal {max_words} ta so'zdan oshmasin."
-        )
-
-        def build_call(model_name: str) -> Callable[[genai.Client], str]:
-            def call(client: genai.Client) -> str:
-                resp = client.models.generate_content(
-                    model=model_name,
-                    contents=[
-                        prompt,
-                        types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
-                    ],
-                )
-                return (resp.text or "").strip()
-
-            return call
-
-        return await self._run_with_model_fallback(
-            settings.gemini_model_text,
-            (settings.gemini_model_text_fallback, settings.gemini_model_text_fallback_2),
-            build_call,
-        )
+        """Transcribe with word timing, then translate the transcript for the chunk duration."""
+        transcript = await self.transcribe(audio_path)
+        if not transcript["text"]:
+            return ""
+        return await self.translate(transcript["text"], target_seconds=target_seconds)
 
     async def synthesize(
         self,
@@ -240,25 +291,35 @@ class GeminiDubbingService:
     ) -> bytes:
         def build_call(model_name: str) -> Callable[[genai.Client], bytes]:
             def call_tts(client: genai.Client) -> bytes:
-                prompt = f"Speak the following Uzbek text in a {style} tone:\n{text}"
-                resp = client.models.generate_content(
+                resp = client.interactions.create(
                     model=model_name,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        response_modalities=["AUDIO"],
-                        speech_config=types.SpeechConfig(
-                            voice_config=types.VoiceConfig(
-                                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_id)
-                            )
-                        ),
-                    ),
+                    input=[
+                        {
+                            "type": "user_input",
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": text,
+                                    "annotations": [
+                                        {"type": "speech_metadata", "style": style}
+                                    ],
+                                }
+                            ],
+                        }
+                    ],
+                    response_format={"type": "audio"},
+                    generation_config={"speech_config": [{"voice": voice_id}]},
                 )
-                for cand in resp.candidates or []:
-                    if cand.content and cand.content.parts:
-                        for part in cand.content.parts:
-                            if part.inline_data and part.inline_data.data:
-                                mime = part.inline_data.mime_type or "audio/pcm"
-                                return self._ensure_wav_bytes(part.inline_data.data, mime)
+                output_audio = getattr(resp, "output_audio", None)
+                encoded_audio = getattr(output_audio, "data", None)
+                if encoded_audio:
+                    audio_bytes = (
+                        base64.b64decode(encoded_audio)
+                        if isinstance(encoded_audio, str)
+                        else encoded_audio
+                    )
+                    mime = getattr(output_audio, "mime_type", None) or "audio/wav"
+                    return self._ensure_wav_bytes(audio_bytes, mime)
                 raise RuntimeError(f"Gemini TTS ({model_name}) returned no audio")
 
             return call_tts
