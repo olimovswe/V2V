@@ -60,7 +60,7 @@ async def test_telegram_provider_is_explicitly_disabled_without_credentials(
     providers = await client.get("/api/v1/auth/providers")
     start = await client.get("/api/v1/auth/telegram/start")
 
-    assert providers.json() == {"telegram_enabled": False}
+    assert providers.json() == {"telegram_enabled": False, "google_enabled": False}
     assert start.status_code == 503
 
 
@@ -81,7 +81,7 @@ async def test_telegram_provider_is_disabled_without_bot_id(
     providers = await client.get("/api/v1/auth/providers")
     start = await client.get("/api/v1/auth/telegram/start")
 
-    assert providers.json() == {"telegram_enabled": False}
+    assert providers.json() == {"telegram_enabled": False, "google_enabled": False}
     assert start.status_code == 503
 
 

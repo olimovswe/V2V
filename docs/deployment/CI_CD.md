@@ -11,4 +11,6 @@ The root-owned poller must be installed from `ops/deploy-poll.sh` and the unit f
 
 The admin site is served at `https://admin.v2v.best`. Its Nginx configuration is tracked in `ops/nginx/admin.v2v.conf` and installed at `/etc/nginx/sites-available/admin.v2v`; the HTTPS root internally serves the existing `/admin` application route, and API paths remain available on the same host. Certbot uses `/var/www/acme` for HTTP-01 renewal. After changing the Nginx file, run `sudo nginx -t` before `sudo systemctl reload nginx`.
 
+Google sign-in uses the OAuth client credentials stored only in `/opt/v2v/.env`. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and the exact registered `GOOGLE_REDIRECT_URI` together. This client's registered callback is `https://v2v.best`; Google posts the authorization response to the root, which exchanges and validates the code before redirecting to a clean page URL. Google accounts are matched by provider subject. An existing email account is never linked automatically.
+
 A failed CI run does not move the production tag, so the server keeps running the previous deployed commit. To roll back a successful but faulty deployment, revert the bad commit on main; after CI passes, the server deploys the reverted commit. Source changes must be committed and pushed to GitHub; the EC2 instance never writes to the repository.

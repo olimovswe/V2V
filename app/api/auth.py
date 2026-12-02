@@ -93,7 +93,10 @@ async def login(
 
 @router.get("/providers")
 async def auth_providers() -> dict[str, bool]:
-    return {"telegram_enabled": settings.telegram_auth_enabled}
+    return {
+        "telegram_enabled": settings.telegram_auth_enabled,
+        "google_enabled": settings.google_auth_enabled,
+    }
 
 
 @router.get("/telegram/start", include_in_schema=False)
