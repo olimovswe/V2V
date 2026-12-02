@@ -1,16 +1,22 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import parse_qs
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi import Request
+from fastapi.responses import RedirectResponse
+from starlette import status
 
 from app.api.auth import router as auth_router
+from app.api.google_oauth import router as google_auth_router
 from app.api.admin import router as admin_router
 from app.api.dub import router as dub_router
 from app.core.config import settings
 from app.core.bootstrap import bootstrap_admin
 from app.core.database import create_schema, dispose_database
 from app.api.media import router as media_router
+from app.api.google_oauth import google_callback
 
 
 @asynccontextmanager
@@ -35,6 +41,7 @@ app.add_middleware(
 media_dir = Path("temp_media")
 media_dir.mkdir(parents=True, exist_ok=True)
 app.include_router(auth_router)
+app.include_router(google_auth_router)
 app.include_router(dub_router)
 app.include_router(admin_router)
 app.include_router(media_router)
@@ -43,6 +50,24 @@ app.include_router(media_router)
 @app.get("/", include_in_schema=False)
 async def serve_frontend() -> FileResponse:
     return FileResponse("app/static/index.html")
+
+
+@app.post("/", include_in_schema=False)
+async def google_oauth_form_post(request: Request) -> RedirectResponse:
+    if request.headers.get("content-type", "").partition(";")[0].strip().lower() != "application/x-www-form-urlencoded":
+        return await google_callback(request, {})
+    try:
+        content_length = int(request.headers.get("content-length", "0"))
+    except ValueError:
+        return await google_callback(request, {})
+    if content_length > 8192:
+        return await google_callback(request, {})
+    body = await request.body()
+    if len(body) > 8192:
+        return await google_callback(request, {})
+    form = parse_qs(body.decode("utf-8", errors="replace"), keep_blank_values=True)
+    values = {key: items[0] for key, items in form.items() if items}
+    return await google_callback(request, values)
 
 
 @app.get("/admin", include_in_schema=False)

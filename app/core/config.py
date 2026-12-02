@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     telegram_client_secret: str | None = None
     telegram_bot_id: str | None = None
     telegram_redirect_uri: str | None = None
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    google_redirect_uri: str | None = None
     gemini_model_text: str = "gemini-3.5-flash-lite"
     gemini_model_text_fallback: str = "gemini-3.6-flash"
     gemini_model_text_fallback_2: str = "gemini-3.8-flash"
@@ -76,6 +79,30 @@ class Settings(BaseSettings):
                 raise ValueError("TELEGRAM_REDIRECT_URI must be the exact Telegram callback URL")
             if self.environment == "production" and redirect.scheme != "https":
                 raise ValueError("TELEGRAM_REDIRECT_URI must use HTTPS in production")
+        google_settings = (
+            self.google_client_id,
+            self.google_client_secret,
+            self.google_redirect_uri,
+        )
+        if any(google_settings) and not all(google_settings):
+            raise ValueError(
+                "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REDIRECT_URI "
+                "must be configured together"
+            )
+        if self.google_redirect_uri:
+            redirect = urlsplit(self.google_redirect_uri)
+            if (
+                redirect.scheme not in {"http", "https"}
+                or not redirect.netloc
+                or redirect.path not in {"", "/"}
+                or redirect.query
+                or redirect.fragment
+                or redirect.username
+                or redirect.password
+            ):
+                raise ValueError("GOOGLE_REDIRECT_URI must be the exact authorized root callback URL")
+            if self.environment == "production" and redirect.scheme != "https":
+                raise ValueError("GOOGLE_REDIRECT_URI must use HTTPS in production")
         return self
 
     @property
@@ -88,6 +115,10 @@ class Settings(BaseSettings):
                 self.telegram_redirect_uri,
             )
         )
+
+    @property
+    def google_auth_enabled(self) -> bool:
+        return all((self.google_client_id, self.google_client_secret, self.google_redirect_uri))
 
 
 settings = Settings()

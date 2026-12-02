@@ -197,7 +197,8 @@
       line-height: 1.55;
     }
 
-    #telegramAuthButton {
+    #telegramAuthButton,
+    #googleAuthButton {
       display: flex;
       width: 100%;
       min-height: 46px;
@@ -212,11 +213,13 @@
       font-weight: 600;
     }
 
-    #telegramAuthButton:not(:disabled):hover {
+    #telegramAuthButton:not(:disabled):hover,
+    #googleAuthButton:not(:disabled):hover {
       background: #f8fafc;
     }
 
-    #telegramAuthButton:disabled {
+    #telegramAuthButton:disabled,
+    #googleAuthButton:disabled {
       cursor: not-allowed;
       opacity: 0.6;
     }
@@ -1105,7 +1108,7 @@
       background-color: #f0f1f3;
     }
 
-    :is(.site-cta, .site-login, .product-tab, .voice-tab, .source-tab, .paste-button, .source-submit, #telegramAuthButton, .auth-tab, .auth-submit, a, input, select):focus-visible {
+    :is(.site-cta, .site-login, .product-tab, .voice-tab, .source-tab, .paste-button, .source-submit, #telegramAuthButton, #googleAuthButton, .auth-tab, .auth-submit, a, input, select):focus-visible {
       outline: 3px solid rgba(237, 28, 36, 0.25);
       outline-offset: 2px;
     }
@@ -1624,7 +1627,16 @@
       </a>
       <h1 id="authTitle" class="auth-heading">Hisobingizga kiring</h1>
       <p id="authSubtitle" class="auth-description mt-1">V2V hisobingiz orqali dublyajlaringizni davom ettiring.</p>
-      <div class="mt-5">
+      <div id="authProviders" class="mt-5">
+        <button id="googleAuthButton" class="hidden mb-3" type="button" disabled>
+          <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/>
+            <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44z"/>
+            <path fill="#FBBC05" d="M12.8 27.8a12 12 0 0 1 0-7.6v-5.3H5.9a20 20 0 0 0 0 18.2z"/>
+            <path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.9-5.9A19.8 19.8 0 0 0 24 4 20 20 0 0 0 5.9 14.9l6.9 5.3C14.4 15.5 18.8 12 24 12z"/>
+          </svg>
+          Google orqali kirish
+        </button>
         <button id="telegramAuthButton" type="button" disabled>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="12" cy="12" r="12" fill="#229ED9"/>
@@ -1634,8 +1646,8 @@
         </button>
         <p id="telegramAuthHint" class="mt-2 text-center">Telegram login hozircha sozlanmagan.</p>
       </div>
-      <div class="auth-divider my-5">yoki email bilan</div>
-      <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Hisob amallari">
+      <div id="authDivider" class="auth-divider my-5">yoki email bilan</div>
+      <div id="authTabs" class="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Hisob amallari">
         <button id="loginTab" class="auth-tab" type="button" role="tab" aria-selected="true" aria-controls="loginForm">Kirish</button>
         <button id="registerTab" class="auth-tab" type="button" role="tab" aria-selected="false" aria-controls="registerForm">Ro'yxatdan o'tish</button>
       </div>
@@ -1646,7 +1658,7 @@
         <label class="block text-sm font-medium">Parol
           <input name="password" type="password" autocomplete="current-password" required class="auth-input" />
         </label>
-        <button class="auth-submit">Kirish</button>
+        <button id="loginSubmitButton" class="auth-submit">Kirish</button>
       </form>
       <form id="registerForm" class="mt-5 hidden space-y-4">
         <label class="block text-sm font-medium">Email
@@ -1663,8 +1675,8 @@
     <section id="workspaceView" class="hidden">
       <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p class="text-sm font-semibold uppercase tracking-widest text-indigo-300">V2V · O'zbekcha dublyaj</p>
-          <h1 class="mt-2 text-3xl font-bold">Yangi dublyaj</h1>
+          <p id="workspaceEyebrow" class="text-sm font-semibold uppercase tracking-widest text-indigo-300">V2V · O'zbekcha dublyaj</p>
+          <h1 id="workspaceHeading" class="mt-2 text-3xl font-bold">Yangi dublyaj</h1>
         </div>
         <nav id="mainNav" class="flex flex-wrap gap-2" aria-label="Asosiy navigatsiya">
           <button data-panel="userPanel" class="nav-button rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium">Dublyaj</button>
@@ -1948,6 +1960,7 @@
 
   <script>
     const $ = (id) => document.getElementById(id);
+    const isAdminHost = window.location.hostname === "admin.v2v.best";
     let hlsPlayer = null;
     let pendingSourceUrl = "";
     let landingVoicePersona = "narrator";
@@ -2075,6 +2088,18 @@
     }
 
     function setAuthTab(tab) {
+      if (isAdminHost) {
+        loginForm.classList.remove("hidden");
+        registerForm.classList.add("hidden");
+        $("authProviders").classList.add("hidden");
+        $("authTabs").classList.add("hidden");
+        $("authDivider").classList.add("hidden");
+        $("authTitle").textContent = "Admin panelga kirish";
+        $("authSubtitle").textContent = "Faqat faol admin akkaunti bilan kirish mumkin.";
+        $("loginSubmitButton").textContent = "Admin panelga kirish";
+        authStatus.textContent = "";
+        return;
+      }
       const loginActive = tab === "login";
       loginForm.classList.toggle("hidden", !loginActive);
       registerForm.classList.toggle("hidden", loginActive);
@@ -2091,6 +2116,10 @@
 
     function showLanding() {
       currentUser = null;
+      if (isAdminHost) {
+        showAuth("login");
+        return;
+      }
       if (window.location.pathname === "/admin") window.history.replaceState(null, "", "/");
       landingView.classList.remove("hidden");
       authView.classList.add("hidden");
@@ -2119,26 +2148,40 @@
       $("accountBar").classList.add("hidden");
       $("accountBar").classList.remove("flex");
       $("jobsNavLink").classList.add("hidden");
-      setAuthTab(tab);
+      setAuthTab(isAdminHost ? "login" : tab);
       if (pendingSourceUrl) $("sourceUrl").value = pendingSourceUrl;
       $("voicePersona").value = landingVoicePersona;
       $("resolution").value = $("landingResolution").value;
     }
 
     function showWorkspace(user) {
+      if (isAdminHost && user.role !== "admin") {
+        currentUser = null;
+        showAuth("login");
+        authStatus.textContent = "Bu email admin ruxsatiga ega emas. Admin akkaunt emaili bilan kiring.";
+        return;
+      }
       currentUser = user;
+      if (isAdminHost) {
+        document.title = "Admin panel · V2V";
+        $("workspaceEyebrow").textContent = "V2V · Boshqaruv";
+        $("workspaceHeading").textContent = "Admin panel";
+      }
       landingView.classList.add("hidden");
       authView.classList.add("hidden");
       workspaceView.classList.remove("hidden");
-      $("marketingSections").classList.remove("hidden");
+      $("marketingSections").classList.toggle("hidden", isAdminHost);
       $("jobsSection").classList.remove("hidden");
       document.body.classList.remove("dark-app");
       document.body.classList.remove("auth-app");
-      $("publicNav").classList.remove("hidden");
+      $("publicNav").classList.toggle("hidden", isAdminHost);
       $("publicActions").classList.add("hidden");
-      $("jobsNavLink").classList.remove("hidden");
+      $("jobsNavLink").classList.toggle("hidden", isAdminHost);
       $("accountBar").classList.remove("hidden");
       $("accountBar").classList.add("flex");
+      $("mainNav").classList.toggle("hidden", isAdminHost);
+      $("myVideosButton").classList.toggle("hidden", isAdminHost);
+      $("quotaLabel").classList.toggle("hidden", isAdminHost);
       $("accountEmail").textContent = user.email || (
         user.telegram_username ? "@" + user.telegram_username : "Telegram hisobi"
       );
@@ -2148,19 +2191,20 @@
         $("sourceUrl").value = pendingSourceUrl;
         pendingSourceUrl = "";
       }
-      if (window.location.pathname === "/admin" && user.role !== "admin") {
+      const adminContext = isAdminHost || window.location.pathname === "/admin";
+      if (adminContext && user.role !== "admin") {
         window.history.replaceState(null, "", "/");
         showPanel("userPanel");
         showGlobalError("Bu sahifaga kirish uchun admin ruxsati kerak.");
       } else {
-        showPanel(window.location.pathname === "/admin" ? "adminPanel" : "userPanel");
+        showPanel(adminContext ? "adminPanel" : "userPanel");
       }
-      loadJobs();
+      if (!isAdminHost) loadJobs();
     }
 
     function showPanel(panelId) {
       if (panelId === "adminPanel" && currentUser?.role !== "admin") return;
-      const targetPath = panelId === "adminPanel" ? "/admin" : "/";
+      const targetPath = panelId === "adminPanel" ? (isAdminHost ? "/" : "/admin") : "/";
       if (window.location.pathname !== targetPath) window.history.pushState(null, "", targetPath);
       document.querySelectorAll(".workspace-panel").forEach((panel) => panel.classList.toggle("hidden", panel.id !== panelId));
       document.querySelectorAll(".nav-button").forEach((button) => {
@@ -2173,7 +2217,7 @@
     }
 
     window.addEventListener("popstate", () => {
-      if (window.location.pathname === "/admin") {
+      if (isAdminHost || window.location.pathname === "/admin") {
         if (currentUser?.role === "admin") {
           showPanel("adminPanel");
         } else if (currentUser) {
@@ -2560,18 +2604,29 @@
         window.location.assign("/api/v1/auth/telegram/start");
       }
     });
+    $("googleAuthButton").addEventListener("click", () => {
+      if (!$("googleAuthButton").disabled) {
+        window.location.assign("/api/v1/auth/google/start");
+      }
+    });
 
     async function loadAuthProviders() {
       const button = $("telegramAuthButton");
       const hint = $("telegramAuthHint");
+      const googleButton = $("googleAuthButton");
       try {
         const providers = await api("/api/v1/auth/providers");
         button.disabled = !providers.telegram_enabled;
+        const googleAvailable = providers.google_enabled && window.location.hostname === "v2v.best";
+        googleButton.disabled = !googleAvailable;
+        googleButton.classList.toggle("hidden", !googleAvailable);
         hint.textContent = providers.telegram_enabled
           ? "Tasdiqlash Telegram ilovasida amalga oshadi."
           : "Telegram kirishi uchun V2V bot va domen sozlamalari kerak.";
       } catch {
         button.disabled = true;
+        googleButton.disabled = true;
+        googleButton.classList.add("hidden");
         hint.textContent = "Telegram login holatini tekshirib bo'lmadi. Keyinroq qayta urinib ko'ring.";
       }
     }
@@ -2743,19 +2798,28 @@
     });
 
     const authError = new URLSearchParams(window.location.search).get("auth_error");
+    if (isAdminHost && !authError) showAuth("login");
     if (authError) {
       showAuth("login");
-      authStatus.textContent = authError === "telegram_cancelled"
-        ? "Telegram orqali kirish bekor qilindi."
-        : authError === "telegram_blocked"
-          ? "Akkauntingiz vaqtincha bloklangan."
-          : "Telegram orqali kirishda xatolik yuz berdi. Qayta urinib ko'ring.";
+      const authErrors = {
+        telegram_cancelled: "Telegram orqali kirish bekor qilindi.",
+        telegram_blocked: "Akkauntingiz vaqtincha bloklangan.",
+        google_cancelled: "Google orqali kirish bekor qilindi.",
+        google_blocked: "Akkauntingiz vaqtincha bloklangan.",
+        google_email_exists: "Bu email bilan hisob bor. O'sha hisobga kiring yoki yordamga murojaat qiling.",
+        google_unavailable: "Google orqali kirish hozircha sozlanmagan.",
+        google_state: "Google login muddati tugadi. Qaytadan urinib ko'ring."
+      };
+      authStatus.textContent = authErrors[authError]
+        || (authError.startsWith("google_")
+          ? "Google orqali kirishda xatolik yuz berdi. Qayta urinib ko'ring."
+          : "Telegram orqali kirishda xatolik yuz berdi. Qayta urinib ko'ring.");
       window.history.replaceState(null, "", "/");
     }
 
     api("/api/v1/auth/me").then(showWorkspace).catch((error) => {
       if (!authError) {
-        if (window.location.pathname === "/admin") showAuth("login");
+        if (isAdminHost || window.location.pathname === "/admin") showAuth("login");
         else showLanding();
       }
       if (error.status !== 401) showGlobalError(error.message);
