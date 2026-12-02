@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 
 from app.api.auth import router as auth_router
 from app.api.admin import router as admin_router
@@ -47,9 +47,26 @@ async def serve_frontend() -> FileResponse:
 
 @app.get("/admin", include_in_schema=False)
 async def serve_admin_frontend() -> FileResponse:
-    return FileResponse("app/static/index.html")
+    return FileResponse("app/static/index.html", headers={"X-Robots-Tag": "noindex, nofollow"})
 
 
 @app.get("/health", tags=["system"])
 async def health_check() -> dict[str, str]:
     return {"status": "ok", "service": settings.app_name}
+
+@app.get("/robots.txt", include_in_schema=False)
+async def robots_txt() -> PlainTextResponse:
+    return PlainTextResponse(
+        "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /docs\nDisallow: /redoc\nDisallow: /openapi.json\n"
+        "Sitemap: https://v2v.best/sitemap.xml\n"
+    )
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+async def sitemap_xml() -> Response:
+    xml = """<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://v2v.best/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+</urlset>
+"""
+    return Response(xml, media_type="application/xml")

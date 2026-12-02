@@ -1,0 +1,73 @@
+name: CI and production deploy
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test Python 3.12
+    runs-on: ubuntu-24.04
+    env:
+      ENVIRONMENT: test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Compile application
+        run: python -m compileall -q app
+
+      - name: Run test suite
+        run: python -m pytest -q
+
+  publish-production:
+    name: Mark tested commit for production
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: v2v-production-marker
+      queue: max
+    steps:
+      - name: Point production tag at the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="https://api.github.com/repos/${GITHUB_REPOSITORY}/git"
+          headers=(
+            --header "Authorization: Bearer ${GH_TOKEN}"
+            --header "Accept: application/vnd.github+json"
+            --header "X-GitHub-Api-Version: 2022-11-28"
+          )
+
+          if curl --silent --show-error --fail "${headers[@]}" "${api}/ref/tags/production" >/dev/null; then
+            curl --silent --show-error --fail --request PATCH "${headers[@]}" \
+              --data "{\"sha\":\"$DEPLOY_SHA\",\"force\":true}" \
+              "${api}/refs/tags/production" >/dev/null
+          else
+            curl --silent --show-error --fail --request POST "${headers[@]}" \
+              --data "{\"ref\":\"refs/tags/production\",\"sha\":\"$DEPLOY_SHA\"}" \
+              "${api}/refs" >/dev/null
+          fi
