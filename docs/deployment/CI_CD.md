@@ -9,4 +9,6 @@ sudo journalctl -u v2v-deploy-poll.service
 
 The root-owned poller must be installed from `ops/deploy-poll.sh` and the unit files in `ops/systemd/`. Install it once with `sudo install -o root -g root -m 0755 ops/deploy-poll.sh /usr/local/sbin/v2v-deploy-poll`, copy the service and timer to `/etc/systemd/system/`, then run `sudo systemctl daemon-reload && sudo systemctl enable --now v2v-deploy-poll.timer`. Initialize `/var/lib/v2v-deploy/deployed.sha` with the currently running commit before enabling the timer.
 
+The admin site is served at `https://admin.v2v.best`. Its Nginx configuration is tracked in `ops/nginx/admin.v2v.conf` and installed at `/etc/nginx/sites-available/admin.v2v`; the HTTPS root internally serves the existing `/admin` application route, and API paths remain available on the same host. Certbot uses `/var/www/acme` for HTTP-01 renewal. After changing the Nginx file, run `sudo nginx -t` before `sudo systemctl reload nginx`.
+
 A failed CI run does not move the production tag, so the server keeps running the previous deployed commit. To roll back a successful but faulty deployment, revert the bad commit on main; after CI passes, the server deploys the reverted commit. Source changes must be committed and pushed to GitHub; the EC2 instance never writes to the repository.
